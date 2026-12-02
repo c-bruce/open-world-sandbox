@@ -3,6 +3,7 @@ import type { GpuApi } from '../../../gpu';
 import { unionBounds } from '../../bounds';
 import { SHADOW_FORMAT } from '../../layouts';
 import type { Bounds, Vec3 } from '../../types';
+import type { FeatureContext, RenderFeature } from '../feature';
 import { fitLightViewProj } from './lightfit';
 
 export const SHADOW_MAP_SIZE = 2048;
@@ -13,47 +14,43 @@ const MIN_EXTENT = 8;
 
 const MIN_BOUNDS: Bounds = { min: [-MIN_EXTENT, 0, -MIN_EXTENT], max: [MIN_EXTENT, 2, MIN_EXTENT] };
 
-/** Single directional shadow map; the renderer opens the pass, meshes draw into it. */
-export class ShadowFeature {
-  readonly texture: GPUTexture;
+/**
+ * Single directional shadow map. The renderer opens the shadow pass on `view` and samples it with
+ * `sampler` in the main pass; meshes draw casters into it.
+ */
+export class ShadowFeature implements RenderFeature {
   readonly view: GPUTextureView;
   readonly sampler: GPUSampler;
   private readonly api: GpuApi;
+  private readonly texture: GPUTexture;
 
-  constructor(api: GpuApi) {
+  private constructor(api: GpuApi, texture: GPUTexture, sampler: GPUSampler) {
     this.api = api;
-    this.texture = api.createTexture({
+    this.texture = texture;
+    this.view = texture.createView({ label: 'shadow-map-view' });
+    this.sampler = sampler;
+  }
+
+  /** Returns a promise only to match every other feature's `create`. */
+  static create({ api }: FeatureContext): Promise<ShadowFeature> {
+    const texture = api.createTexture({
       label: 'shadow-map',
       size: [SHADOW_MAP_SIZE, SHADOW_MAP_SIZE],
       format: SHADOW_FORMAT,
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
     });
-    this.view = this.texture.createView({ label: 'shadow-map-view' });
-    this.sampler = api.device.createSampler({
+    const sampler = api.device.createSampler({
       label: 'shadow-sampler',
       compare: 'greater-equal',
       magFilter: 'linear',
       minFilter: 'linear',
     });
+    return Promise.resolve(new ShadowFeature(api, texture, sampler));
   }
 
   lightViewProj(sunDir: Vec3, casterBounds: readonly Bounds[]): Mat4 {
     const bounds = unionBounds([MIN_BOUNDS, ...casterBounds]) ?? MIN_BOUNDS;
     return fitLightViewProj(sunDir, bounds);
-  }
-
-  passDescriptor(timestampWrites?: GPURenderPassTimestampWrites): GPURenderPassDescriptor {
-    return {
-      label: 'shadow',
-      colorAttachments: [],
-      depthStencilAttachment: {
-        view: this.view,
-        depthClearValue: 0,
-        depthLoadOp: 'clear',
-        depthStoreOp: 'store',
-      },
-      timestampWrites,
-    };
   }
 
   destroy(): void {

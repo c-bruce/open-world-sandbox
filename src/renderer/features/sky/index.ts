@@ -1,1 +1,1 @@
-export { createSkyPipeline } from './sky';
+export { SkyFeature } from './sky';

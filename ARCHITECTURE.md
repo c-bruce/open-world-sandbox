@@ -102,7 +102,7 @@ sequenceDiagram
   GPU-->>Main: GpuContext (or WebGpuUnsupportedError)
   Main->>GPU: createGpuApi, GpuProfiler, observeCanvasSize
   Main->>R: await Renderer.create()
-  R-->>Main: pipelines compiled, then resize()
+  R-->>Main: features created and sized, then resize()
   Main->>E: new Engine({ registry, initial: parseRoute(hash) })
   E->>E: loadSim() (async)
   Main->>E: syncRoute(engine), engine.start()
@@ -280,8 +280,8 @@ metrics without any UI code.
 
 ## Renderer
 
-[`Renderer`](src/renderer/renderer.ts) owns all render passes. Each pass is a feature under
-[`src/renderer/features/`](src/renderer/features/).
+[`Renderer`](src/renderer/renderer.ts) owns all render passes. What gets drawn into them comes
+from features under [`src/renderer/features/`](src/renderer/features/).
 
 ```mermaid
 flowchart LR
@@ -294,6 +294,35 @@ flowchart LR
   TM --> C[("canvas")]
   U[("frame uniforms")] -.-> SP & MP & TM
 ```
+
+### Features
+
+A feature owns the pipelines and GPU resources for one kind of visual, and records draws into
+passes the renderer opens. Shadow, mesh, grid, sky and tonemap are features. The exact types are in
+[`feature.ts`](src/renderer/features/feature.ts).
+
+- **Shape:** each feature is a class that implements `RenderFeature`, with a private constructor
+  and a `static create(ctx)` that returns a promise. Every feature gets the same `FeatureContext`
+  (`GpuApi`, shared layouts, canvas format, frame uniform buffer), so the renderer creates them
+  all in one `Promise.all`.
+- **The renderer opens every pass.** Features never begin or end a pass. They record into the pass
+  they are given, through a method named after it: `drawShadow`, `drawMain`, `drawTonemap`. Each
+  takes `RenderStats` last and counts its own draws. A feature that owns a render target, like the
+  shadow map, exposes its view and the renderer attaches it.
+- **Layouts:** the group-0 layouts shared by several features live in
+  [`layouts.ts`](src/renderer/layouts.ts). A layout that only one feature uses, such as the mesh's
+  per-renderable group 1, lives in that feature.
+- **No framework:** the renderer calls each feature by name, in a fixed order. There is no feature
+  list or frame graph. Adding a feature means creating it in `Renderer.create` and calling it from
+  `resize`, `encode` and `destroy`.
+
+| Method                      | When the renderer calls it                                                                                                                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create(ctx)`               | Once, at startup. Compile pipelines and create fixed-size resources.                                                                                                                                                      |
+| `resize(targets)`           | Optional. Once after `create`, then whenever the canvas size changes. The renderer owns the HDR and depth targets; rebuild anything derived from them here.                                                               |
+| `prepare(...)`              | Optional, with a signature specific to the feature. Every frame, before frame uniforms are written and before any pass opens. It may return data other features need: the mesh returns shadow-caster bounds, for example. |
+| `drawShadow`, `drawMain`, … | Every frame, inside the pass the method is named after.                                                                                                                                                                   |
+| `destroy()`                 | At teardown. Destroy every buffer and texture the feature created, through `GpuApi`. Empty when there is nothing to free: pipelines, layouts, samplers and bind groups have no `destroy`.                                 |
 
 ### Conventions
 
@@ -322,8 +351,8 @@ flowchart LR
   struct in [`frame.wgsl`](src/renderer/frame.wgsl) and
   [`writeFrameUniforms`](src/renderer/frame.ts) must agree on the layout. Change them together.
 - **Bind groups:** group 0 is per-frame (uniforms, plus the shadow map and sampler in the main
-  pass); group 1 is per-renderable (instance buffer and material). See
-  [`layouts.ts`](src/renderer/layouts.ts).
+  pass); its layouts are in [`layouts.ts`](src/renderer/layouts.ts). Group 1 and above belong to
+  the feature. For meshes, group 1 is per-renderable (instance buffer and material).
 - **Shader composition:** WGSL is imported as a string with `?raw`. Shared chunks (frame,
   atmosphere, lighting, fullscreen) are concatenated in front of a feature's shader by
   [`shader-chunks.ts`](src/renderer/shader-chunks.ts); there is no include preprocessor.

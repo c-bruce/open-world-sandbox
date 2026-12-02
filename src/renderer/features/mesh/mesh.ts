@@ -1,9 +1,10 @@
 import type { GpuApi, UniformBuffer } from '../../../gpu';
 import { transformBounds } from '../../bounds';
-import { DEPTH_FORMAT, HDR_FORMAT, type Layouts } from '../../layouts';
+import { DEPTH_FORMAT, HDR_FORMAT } from '../../layouts';
 import { VERTEX_FLOATS } from '../../meshes';
 import { wgsl } from '../../shader-chunks';
 import type { Bounds, Renderable, RenderStats } from '../../types';
+import type { FeatureContext, RenderFeature } from '../feature';
 import meshWgsl from './mesh.wgsl?raw';
 
 const MATERIAL_BYTES = 32;
@@ -32,32 +33,44 @@ const vertexLayout: GPUVertexBufferLayout = {
 };
 
 /** Lit meshes in the main pass and depth-only casters in the shadow pass. */
-export class MeshFeature {
+export class MeshFeature implements RenderFeature {
   private readonly entries = new Map<Renderable, Entry>();
   private frameIndex = 0;
   private readonly api: GpuApi;
-  private readonly layouts: Layouts;
+  private readonly instanceLayout: GPUBindGroupLayout;
   private readonly pipelines: Record<'static' | 'storage', Pipelines>;
 
   private constructor(
     api: GpuApi,
-    layouts: Layouts,
+    instanceLayout: GPUBindGroupLayout,
     pipelines: Record<'static' | 'storage', Pipelines>,
   ) {
     this.api = api;
-    this.layouts = layouts;
+    this.instanceLayout = instanceLayout;
     this.pipelines = pipelines;
   }
 
-  static async create(api: GpuApi, layouts: Layouts): Promise<MeshFeature> {
+  static async create({ api, layouts }: FeatureContext): Promise<MeshFeature> {
     const module = await api.createShaderModule('mesh', wgsl.frame + wgsl.lighting + meshWgsl);
+    // Group 1, per renderable: instance data + material.
+    const instanceLayout = api.device.createBindGroupLayout({
+      label: 'mesh-instance-layout',
+      entries: [
+        { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
+        {
+          binding: 1,
+          visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
+          buffer: { type: 'uniform' },
+        },
+      ],
+    });
     const mainLayout = api.device.createPipelineLayout({
       label: 'mesh-layout',
-      bindGroupLayouts: [layouts.frame, layouts.instance],
+      bindGroupLayouts: [layouts.frame, instanceLayout],
     });
     const shadowLayout = api.device.createPipelineLayout({
       label: 'mesh-shadow-layout',
-      bindGroupLayouts: [layouts.shadowFrame, layouts.instance],
+      bindGroupLayouts: [layouts.shadowFrame, instanceLayout],
     });
 
     const main = (label: string, entryPoint: string) =>
@@ -91,7 +104,7 @@ export class MeshFeature {
       shadow('mesh-shadow-static', 'vs_shadow_static'),
       shadow('mesh-shadow-pos-radius', 'vs_shadow_pos_radius'),
     ]);
-    return new MeshFeature(api, layouts, {
+    return new MeshFeature(api, instanceLayout, {
       static: { main: mainStatic, shadow: shadowStatic },
       storage: { main: mainStorage, shadow: shadowStorage },
     });
@@ -181,7 +194,7 @@ export class MeshFeature {
       material,
       bindGroup: api.device.createBindGroup({
         label: `${renderable.label}-instance-bind-group`,
-        layout: this.layouts.instance,
+        layout: this.instanceLayout,
         entries: [
           { binding: 0, resource: { buffer: instanceBuffer } },
           { binding: 1, resource: { buffer: material.buffer } },

@@ -4,13 +4,12 @@ export const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
 export const DEPTH_FORMAT: GPUTextureFormat = 'depth32float';
 export const SHADOW_FORMAT: GPUTextureFormat = 'depth32float';
 
+/** Group-0 layouts shared by every feature; layouts only one feature uses live in that feature. */
 export interface Layouts {
   /** Main pass: frame uniforms, shadow map, comparison sampler. */
   frame: GPUBindGroupLayout;
   /** Shadow pass: frame uniforms only (the shadow map is the render target). */
   shadowFrame: GPUBindGroupLayout;
-  /** Per renderable: instance data + material. */
-  instance: GPUBindGroupLayout;
 }
 
 export function createLayouts(device: GPUDevice): Layouts {
@@ -31,17 +30,6 @@ export function createLayouts(device: GPUDevice): Layouts {
     shadowFrame: device.createBindGroupLayout({
       label: 'shadow-frame-layout',
       entries: [frameUniform],
-    }),
-    instance: device.createBindGroupLayout({
-      label: 'instance-layout',
-      entries: [
-        { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-        {
-          binding: 1,
-          visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-          buffer: { type: 'uniform' },
-        },
-      ],
     }),
   };
 }
