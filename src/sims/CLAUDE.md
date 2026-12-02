@@ -27,6 +27,8 @@ sim (enforced).
 - `queue.writeBuffer` lands before the whole submit, so every substep in a frame sees the same
   uniforms. Per-substep values must live on the GPU.
 - Storage instance buffers are `array<vec4f>`: xyz centre, w scale.
+- `ctx.meshes` belongs to the renderer: reference the shared meshes, never destroy them.
+- `LitMaterial.color` is linear RGB, not sRGB.
 - Edits while paused don't show unless `setParams` re-applies them (see `bouncing-ball`'s
   `project` dispatch, the one sanctioned sim-side submit).
 
