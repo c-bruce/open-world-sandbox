@@ -27,14 +27,27 @@ const grid = z.object({
     .meta({ label: 'Fade distance (m)', step: 10 }),
 });
 
+/** Camera clamp ranges as [min, max]: distance in metres, pitch in degrees. */
+export const CAMERA_LIMITS = { distance: [1, 200], pitch: [1, 89] } as const;
+
 const camera = z.object({
   target: z
     .object({ x: z.number().default(0), y: z.number().default(0.5), z: z.number().default(0) })
     .prefault({})
     .meta({ label: 'Target (m)' }),
-  distance: z.number().min(1).max(200).default(12).meta({ label: 'Distance (m)', step: 0.5 }),
+  distance: z
+    .number()
+    .min(CAMERA_LIMITS.distance[0])
+    .max(CAMERA_LIMITS.distance[1])
+    .default(12)
+    .meta({ label: 'Distance (m)', step: 0.5 }),
   yaw: z.number().min(-180).max(180).default(35).meta({ label: 'Yaw (°)', step: 1 }),
-  pitch: z.number().min(1).max(89).default(12).meta({ label: 'Pitch (°)', step: 1 }),
+  pitch: z
+    .number()
+    .min(CAMERA_LIMITS.pitch[0])
+    .max(CAMERA_LIMITS.pitch[1])
+    .default(12)
+    .meta({ label: 'Pitch (°)', step: 1 }),
   fov: z.number().min(20).max(120).default(50).meta({ label: 'Field of view (°)', step: 1 }),
 });
 

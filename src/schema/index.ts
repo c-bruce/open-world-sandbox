@@ -4,6 +4,7 @@ import { sceneParamsSchema } from './scene';
 import { simIdList, simSchemas, type SimId, type SimParamsFor } from './sims';
 
 export type { SimId, SimParamsFor };
+export { CAMERA_LIMITS } from './scene';
 /** Shared environment: sun, sky, exposure, grid and camera. */
 export type SceneParams = z.output<typeof sceneParamsSchema>;
 /** App-level settings: current sim, transport and overlay. */
