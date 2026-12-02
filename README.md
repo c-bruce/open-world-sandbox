@@ -91,3 +91,11 @@ timings unless WebGPU developer features are enabled (`chrome://flags/#enable-we
 and pull request, and deploys `dist/` to GitHub Pages on pushes to `main`. For deploys to work,
 set the repository's Pages source to **GitHub Actions** (Settings → Pages → Build and
 deployment).
+
+## Contributing
+
+1. **Issue:** open one issue per piece of work. New issues use the template in
+   `.github/ISSUE_TEMPLATE/`.
+2. **Pull request:** new PRs use `.github/pull_request_template.md`. Fill in `Closes #<n>` so
+   merging closes the issue.
+3. **Check:** run `npm run check` before pushing. CI runs it on every PR.

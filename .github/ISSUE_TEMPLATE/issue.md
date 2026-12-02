@@ -1,0 +1,42 @@
+---
+name: Issue
+about: A piece of work, bug or feature, scoped for one PR
+---
+
+## Context
+
+<!-- Why this matters now: what's wrong or missing, and where it shows up. For bugs, include steps to reproduce, expected and actual behaviour. -->
+
+## Goal
+
+<!-- One or two sentences describing the end state. -->
+
+## Scope
+
+<!-- What will change: files, modules, behaviour. -->
+
+-
+
+## Acceptance criteria
+
+<!-- Checkable outcomes that say when this is done. -->
+
+- [ ] `npm run check` passes
+
+## Out of scope
+
+<!-- Related work deliberately left for later. -->
+
+-
+
+## Dependencies
+
+<!-- Issues or PRs that must land first, or "None." -->
+
+- None.
+
+## Open questions (for grilling)
+
+<!-- Decisions still to make. Replace with "Decisions (from grilling)" once settled. -->
+
+-
