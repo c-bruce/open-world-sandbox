@@ -1,1 +1,1 @@
-export { createGridPipeline } from './grid';
+export { GridFeature } from './grid';
