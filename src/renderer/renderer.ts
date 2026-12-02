@@ -4,6 +4,7 @@ import { projectionMatrix, sunDirection, viewMatrix, orbitEye } from './camera';
 import {
   createGridPipeline,
   createSkyPipeline,
+  type FeatureContext,
   MeshFeature,
   SHADOW_MAP_SIZE,
   SHADOW_NORMAL_BIAS,
@@ -50,7 +51,13 @@ export class Renderer {
   private readonly tonemap: TonemapFeature;
 
   private constructor(
-    deps: { gpu: GpuContext; api: GpuApi; profiler: GpuProfiler; size: CanvasSize },
+    deps: {
+      gpu: GpuContext;
+      api: GpuApi;
+      profiler: GpuProfiler;
+      size: CanvasSize;
+      frameUniforms: UniformBuffer;
+    },
     features: {
       layouts: Layouts;
       mesh: MeshFeature;
@@ -63,13 +70,13 @@ export class Renderer {
     this.api = deps.api;
     this.profiler = deps.profiler;
     this.size = deps.size;
+    this.frameUniforms = deps.frameUniforms;
     this.mesh = features.mesh;
     this.grid = features.grid;
     this.sky = features.sky;
     this.tonemap = features.tonemap;
     this.meshes = createMeshLibrary(this.api);
     this.shadow = new ShadowFeature(this.api);
-    this.frameUniforms = this.api.createUniformBuffer('frame-uniforms', FRAME_UNIFORM_BYTES);
 
     const { device } = this.api;
     const { layouts } = features;
@@ -98,13 +105,23 @@ export class Renderer {
     size: CanvasSize,
   ): Promise<Renderer> {
     const layouts = createLayouts(api.device);
+    const frameUniforms = api.createUniformBuffer('frame-uniforms', FRAME_UNIFORM_BYTES);
+    const ctx: FeatureContext = {
+      api,
+      layouts,
+      canvasFormat: gpu.format,
+      frameUniforms: frameUniforms.buffer,
+    };
     const [mesh, grid, sky, tonemap] = await Promise.all([
-      MeshFeature.create(api, layouts),
-      createGridPipeline(api, layouts),
-      createSkyPipeline(api, layouts),
-      TonemapFeature.create(api, gpu.format),
+      MeshFeature.create(ctx),
+      createGridPipeline(ctx),
+      createSkyPipeline(ctx),
+      TonemapFeature.create(ctx),
     ]);
-    return new Renderer({ gpu, api, profiler, size }, { layouts, mesh, grid, sky, tonemap });
+    return new Renderer(
+      { gpu, api, profiler, size, frameUniforms },
+      { layouts, mesh, grid, sky, tonemap },
+    );
   }
 
   /** Recreate the size-dependent HDR and depth targets (no-op if unchanged). */

@@ -1,10 +1,13 @@
-import type { GpuApi } from '../../../gpu';
-import { DEPTH_FORMAT, HDR_FORMAT, type Layouts } from '../../layouts';
+import { DEPTH_FORMAT, HDR_FORMAT } from '../../layouts';
 import { wgsl } from '../../shader-chunks';
+import type { FeatureContext } from '../feature';
 import skyWgsl from './sky.wgsl?raw';
 
 /** Preetham sky + sun disc; drawn last at the far plane so covered pixels are skipped. */
-export async function createSkyPipeline(api: GpuApi, layouts: Layouts): Promise<GPURenderPipeline> {
+export async function createSkyPipeline({
+  api,
+  layouts,
+}: FeatureContext): Promise<GPURenderPipeline> {
   const module = await api.createShaderModule(
     'sky',
     wgsl.frame + wgsl.atmosphere + wgsl.fullscreen + skyWgsl,

@@ -4,6 +4,7 @@ import { DEPTH_FORMAT, HDR_FORMAT, type Layouts } from '../../layouts';
 import { VERTEX_FLOATS } from '../../meshes';
 import { wgsl } from '../../shader-chunks';
 import type { Bounds, Renderable, RenderStats } from '../../types';
+import type { FeatureContext } from '../feature';
 import meshWgsl from './mesh.wgsl?raw';
 
 const MATERIAL_BYTES = 32;
@@ -49,7 +50,7 @@ export class MeshFeature {
     this.pipelines = pipelines;
   }
 
-  static async create(api: GpuApi, layouts: Layouts): Promise<MeshFeature> {
+  static async create({ api, layouts }: FeatureContext): Promise<MeshFeature> {
     const module = await api.createShaderModule('mesh', wgsl.frame + wgsl.lighting + meshWgsl);
     const mainLayout = api.device.createPipelineLayout({
       label: 'mesh-layout',

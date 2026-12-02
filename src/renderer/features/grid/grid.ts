@@ -1,13 +1,13 @@
-import type { GpuApi } from '../../../gpu';
-import { DEPTH_FORMAT, HDR_FORMAT, type Layouts } from '../../layouts';
+import { DEPTH_FORMAT, HDR_FORMAT } from '../../layouts';
 import { wgsl } from '../../shader-chunks';
+import type { FeatureContext } from '../feature';
 import gridWgsl from './grid.wgsl?raw';
 
 /** Infinite ground plane at y = 0, ray-cast per pixel; writes real depth and receives shadows. */
-export async function createGridPipeline(
-  api: GpuApi,
-  layouts: Layouts,
-): Promise<GPURenderPipeline> {
+export async function createGridPipeline({
+  api,
+  layouts,
+}: FeatureContext): Promise<GPURenderPipeline> {
   const module = await api.createShaderModule(
     'grid',
     wgsl.frame + wgsl.lighting + wgsl.fullscreen + gridWgsl,

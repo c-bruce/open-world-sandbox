@@ -1,6 +1,6 @@
-import type { GpuApi } from '../../../gpu';
 import { FRAME_UNIFORM_BYTES } from '../../frame';
 import { wgsl } from '../../shader-chunks';
+import type { FeatureContext } from '../feature';
 import tonemapWgsl from './tonemap.wgsl?raw';
 
 /** Final pass: exposure, AgX, sRGB encode from the HDR target to the canvas. */
@@ -13,7 +13,7 @@ export class TonemapFeature {
     this.layout = layout;
   }
 
-  static async create(api: GpuApi, canvasFormat: GPUTextureFormat): Promise<TonemapFeature> {
+  static async create({ api, canvasFormat }: FeatureContext): Promise<TonemapFeature> {
     const layout = api.device.createBindGroupLayout({
       label: 'tonemap-bind-group-layout',
       entries: [
