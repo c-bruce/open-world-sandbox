@@ -1,19 +1,18 @@
 import type { GpuApi, GpuContext, GpuProfiler } from '../gpu';
 import type { Renderer } from '../renderer';
 import {
+  CAMERA_LIMITS,
   defaultAppParams,
   defaultSceneParams,
   defaultSimParams,
   parseSceneParams,
-  sceneParamsJsonSchema,
   type AppParams,
-  type JsonSchema,
   type SceneParams,
   type SimId,
   type SimParamsFor,
 } from '../schema';
 import { emptyMetrics, FrameHistory, MetricsAggregator, type MetricsSnapshot } from './metrics';
-import { attachOrbitControls, type OrbitRanges } from './orbit';
+import { attachOrbitControls } from './orbit';
 import type { SimContext, SimRegistry, Simulation } from './simulation';
 import { createStore, type Store, type WritableStore } from './store';
 import { FixedTimestep } from './timestep';
@@ -85,17 +84,6 @@ export class Engine {
     this.metrics = this.metricsStore;
     this.status = this.statusStore;
 
-    const sceneProps: Record<string, JsonSchema | undefined> =
-      sceneParamsJsonSchema().properties ?? {};
-    const cameraProps: Record<string, JsonSchema | undefined> = sceneProps.camera?.properties ?? {};
-    const range = (key: string, fallback: [number, number]): [number, number] => [
-      cameraProps[key]?.minimum ?? fallback[0],
-      cameraProps[key]?.maximum ?? fallback[1],
-    ];
-    const ranges: OrbitRanges = {
-      distance: range('distance', [1, 200]),
-      pitch: range('pitch', [1, 89]),
-    };
     this.detachControls = attachOrbitControls(
       options.canvas,
       {
@@ -104,7 +92,7 @@ export class Engine {
           this.paramsStore.update((s) => ({ ...s, scene: { ...s.scene, camera } }));
         },
       },
-      ranges,
+      CAMERA_LIMITS,
     );
 
     void this.loadSim(app.sim, this.paramsStore.getSnapshot().sim);
