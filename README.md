@@ -99,3 +99,6 @@ deployment).
 2. **Pull request:** new PRs use `.github/pull_request_template.md`. Fill in `Closes #<n>` so
    merging closes the issue.
 3. **Check:** run `npm run check` before pushing. CI runs it on every PR.
+
+Agent rules live in `CLAUDE.md` files: repo-wide ones at the root, and each layer's own rules in
+`src/<layer>/CLAUDE.md`. Claude Code loads a layer's file when it works in that folder.
