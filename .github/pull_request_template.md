@@ -17,3 +17,7 @@ Closes #
 ## Notes for reviewers
 
 <!-- Anything to look at closely, trade-offs made, or follow-ups. Delete if none. -->
+
+## Checklist
+
+- [ ] `CLAUDE.md` / `ARCHITECTURE.md` updated if a rule, layer boundary or convention changed
