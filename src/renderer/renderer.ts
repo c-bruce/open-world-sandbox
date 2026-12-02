@@ -60,6 +60,7 @@ export class Renderer {
     },
     features: {
       layouts: Layouts;
+      shadow: ShadowFeature;
       mesh: MeshFeature;
       grid: GPURenderPipeline;
       sky: GPURenderPipeline;
@@ -71,12 +72,12 @@ export class Renderer {
     this.profiler = deps.profiler;
     this.size = deps.size;
     this.frameUniforms = deps.frameUniforms;
+    this.shadow = features.shadow;
     this.mesh = features.mesh;
     this.grid = features.grid;
     this.sky = features.sky;
     this.tonemap = features.tonemap;
     this.meshes = createMeshLibrary(this.api);
-    this.shadow = new ShadowFeature(this.api);
 
     const { device } = this.api;
     const { layouts } = features;
@@ -112,7 +113,8 @@ export class Renderer {
       canvasFormat: gpu.format,
       frameUniforms: frameUniforms.buffer,
     };
-    const [mesh, grid, sky, tonemap] = await Promise.all([
+    const [shadow, mesh, grid, sky, tonemap] = await Promise.all([
+      ShadowFeature.create(ctx),
       MeshFeature.create(ctx),
       createGridPipeline(ctx),
       createSkyPipeline(ctx),
@@ -120,7 +122,7 @@ export class Renderer {
     ]);
     return new Renderer(
       { gpu, api, profiler, size, frameUniforms },
-      { layouts, mesh, grid, sky, tonemap },
+      { layouts, shadow, mesh, grid, sky, tonemap },
     );
   }
 
@@ -153,9 +155,17 @@ export class Renderer {
 
     const stats: RenderStats = { drawCalls: 0, triangles: 0 };
 
-    const shadowPass = encoder.beginRenderPass(
-      this.shadow.passDescriptor(this.profiler.timestampWrites('shadow')),
-    );
+    const shadowPass = encoder.beginRenderPass({
+      label: 'shadow',
+      colorAttachments: [],
+      depthStencilAttachment: {
+        view: this.shadow.view,
+        depthClearValue: 0,
+        depthLoadOp: 'clear',
+        depthStoreOp: 'store',
+      },
+      timestampWrites: this.profiler.timestampWrites('shadow'),
+    });
     shadowPass.setBindGroup(0, this.shadowFrameBindGroup);
     this.mesh.drawShadow(shadowPass, renderables, stats);
     shadowPass.end();
