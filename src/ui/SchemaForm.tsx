@@ -11,7 +11,7 @@ interface SchemaFormProps {
   exclude?: readonly string[];
 }
 
-/** Renders controls for every property of a JSON Schema object, recursing into groups. */
+/** Renders a control for each property of a JSON Schema object, and recurses into groups. */
 export function SchemaForm({ schema, value, onChange, exclude = [] }: SchemaFormProps) {
   const entries = Object.entries(schema.properties ?? {}).filter(([key]) => !exclude.includes(key));
   return (

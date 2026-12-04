@@ -22,7 +22,8 @@ fn shadowFactor(worldPos: vec3f, normal: vec3f) -> f32 {
   if (any(uv < vec2f(0.0)) || any(uv > vec2f(1.0))) {
     return 1.0;
   }
-  // Beyond the far plane is behind every caster (shadowed); in front of near is lit.
+  // A point past the far plane is behind all casters (shadowed). A point before the near plane is
+  // lit.
   let depth = clamp(ndc.z, 0.0, 1.0);
   let texel = frame.shadowParams.x * SHADOW_RADIUS_TEXELS;
   var taps = SHADOW_TAPS;
@@ -33,12 +34,15 @@ fn shadowFactor(worldPos: vec3f, normal: vec3f) -> f32 {
   return lit / 16.0;
 }
 
-/** Sky light on a surface with normal `n`: the integrated dome above, ground bounce below. */
+/**
+ * Sky light on a surface with normal `n`: the integrated dome above and the ground reflection
+ * below.
+ */
 fn skyAmbient(n: vec3f) -> vec3f {
   return mix(frame.groundAmbient, frame.skyAmbient, n.y * 0.5 + 0.5);
 }
 
-/** Lambert diffuse + normalised Blinn-Phong specular under the sun, plus sky ambient. */
+/** Lambert diffuse and normalised Blinn-Phong specular from the sun, plus sky ambient. */
 fn shadeLit(albedo: vec3f, roughness: f32, n: vec3f, worldPos: vec3f, shadow: f32) -> vec3f {
   let l = frame.sunDir;
   let v = normalize(frame.cameraPos - worldPos);

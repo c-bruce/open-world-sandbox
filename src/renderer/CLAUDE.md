@@ -1,8 +1,8 @@
 # renderer/
 
 All render passes (shadow → main HDR → tone map) and the features that draw into them. Also the
-shared meshes, camera maths, the frame uniforms, and the sky, lighting and shadow shaders. The repository
-rules are in the [root CLAUDE.md](../../CLAUDE.md).
+shared meshes, camera maths, the frame uniforms, and the sky, lighting and shadow shaders. The
+repository rules are in the [root CLAUDE.md](../../CLAUDE.md).
 
 ## Rules
 

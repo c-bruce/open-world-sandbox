@@ -1,4 +1,4 @@
-/** Round-robin pool of slots; a slot is busy from `acquire` until `release`. */
+/** Round-robin pool of slots. A slot is busy from `acquire` until `release`. */
 export class SlotRing {
   private readonly busy: boolean[];
   private next = 0;

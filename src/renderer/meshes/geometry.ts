@@ -1,6 +1,6 @@
 import type { Bounds } from '../types';
 
-/** Interleaved position (xyz) + normal (xyz) per vertex. */
+/** Interleaved position (xyz) and normal (xyz) for each vertex. */
 export const VERTEX_FLOATS = 6;
 
 export interface MeshData {
@@ -18,7 +18,7 @@ const CUBE_FACES: readonly { n: [number, number, number]; u: [number, number, nu
   { n: [0, 0, -1], u: [-1, 0, 0] },
 ];
 
-/** Unit cube centred on the origin, 4 vertices per face so normals stay flat. */
+/** Unit cube centred on the origin. Each face has 4 vertices, so the normals stay flat. */
 export function cubeGeometry(): MeshData {
   const vertices: number[] = [];
   const indices: number[] = [];
@@ -45,7 +45,7 @@ export function cubeGeometry(): MeshData {
   };
 }
 
-/** Unit-radius UV sphere; counter-clockwise winding seen from outside. */
+/** Unit-radius UV sphere. The winding is counter-clockwise from outside. */
 export function uvSphereGeometry(segments = 48, rings = 24): MeshData {
   const vertices: number[] = [];
   const indices: number[] = [];

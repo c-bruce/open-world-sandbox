@@ -1,9 +1,9 @@
-/** Real frame time is clamped to this so a backgrounded tab doesn't trigger a burst of steps. */
+/** Limit for the real frame time. Thus a tab in the background does not cause a burst of steps. */
 export const MAX_FRAME_SECONDS = 0.25;
-/** Upper bound on fixed steps per frame; any further backlog is dropped. */
+/** Maximum fixed steps in each frame. The timestep discards the time that remains. */
 export const MAX_STEPS_PER_FRAME = 8;
 
-/** The subset of `AppParams` the timestep reads. */
+/** The part of `AppParams` that the timestep reads. */
 export interface TimestepSettings {
   fixedTimestep: number;
   substeps: number;
@@ -11,13 +11,13 @@ export interface TimestepSettings {
   paused: boolean;
 }
 
-/** What to run this frame: `substeps` calls to `sim.step(substepDt, pass)`. */
+/** The steps for this frame: `substeps` calls to `sim.step(substepDt, pass)`. */
 export interface StepPlan {
   fixedSteps: number;
   substeps: number;
-  /** Seconds per substep. */
+  /** Duration of one substep (s). */
   substepDt: number;
-  /** Simulated seconds this frame. */
+  /** Sim time in this frame (s). */
   simSeconds: number;
 }
 

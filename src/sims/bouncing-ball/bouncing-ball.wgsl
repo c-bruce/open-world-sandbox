@@ -11,7 +11,7 @@ struct Params {
 @group(0) @binding(1) var<storage, read_write> velocity: array<vec4f>;
 @group(0) @binding(2) var<uniform> params: Params;
 
-// Impacts slower than this stop dead instead of bouncing, so a resting ball doesn't jitter.
+// An impact slower than this stops the ball. Thus a ball at rest does not jitter.
 const REST_SPEED = 0.05;
 
 @compute @workgroup_size(64)
@@ -25,7 +25,7 @@ fn step(@builtin(global_invocation_id) id: vec3u) {
   var p = posRadius[i].xyz;
   var v = velocity[i].xyz;
 
-  // Semi-implicit Euler: update velocity (gravity, exact linear drag), then position.
+  // Semi-implicit Euler: velocity first (gravity, exact linear drag), then position.
   v.y -= params.gravity * dt;
   v *= exp(-params.drag * dt);
   p += v * dt;
@@ -43,7 +43,8 @@ fn step(@builtin(global_invocation_id) id: vec3u) {
   velocity[i] = vec4f(v, 0.0);
 }
 
-// Applies the current radius and ground constraint without advancing time (for param edits while paused).
+// Applies the current radius and ground constraint, with no time step. Thus param edits show while
+// paused.
 @compute @workgroup_size(64)
 fn project(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;

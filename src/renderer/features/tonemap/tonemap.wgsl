@@ -1,9 +1,9 @@
 @group(0) @binding(1) var hdr: texture_2d<f32>;
 
-// False when the canvas format is already *-srgb and the hardware encodes on store.
+// False if the canvas format is *-srgb. Then the hardware encodes on store.
 override ENCODE_SRGB: bool = true;
 
-// Minimal AgX (Wrensch 2023, after Sobotka): log2 encoding + sigmoid fit, then back to linear.
+// Minimal AgX (Wrensch 2023, after Sobotka): log2 encode and sigmoid fit, then back to linear.
 const AGX_IN = mat3x3f(
   0.842479062253094, 0.0423282422610123, 0.0423756549057051,
   0.0784335999999992, 0.878468636469772, 0.0784336,
@@ -38,7 +38,7 @@ fn linearToSrgb(c: vec3f) -> vec3f {
   return select(hi, lo, c <= vec3f(0.0031308));
 }
 
-// Interleaved gradient noise; ±0.5 LSB dither hides banding in smooth sky gradients.
+// Interleaved gradient noise. A ±0.5 LSB dither hides the bands in smooth sky gradients.
 fn dither(p: vec2f) -> f32 {
   return fract(52.9829189 * fract(dot(p, vec2f(0.06711056, 0.00583715)))) - 0.5;
 }

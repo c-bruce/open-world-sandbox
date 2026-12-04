@@ -8,7 +8,7 @@ type BouncingBallParams = SimParamsFor<'bouncing-ball'>;
 
 const BALL_COUNT = 1;
 const WORKGROUP_SIZE = 64;
-/** Horizontal travel assumed for the shadow bounds when drag is too low to stop the ball (m). */
+/** Horizontal travel for the shadow bounds if the drag is too low to stop the ball (m). */
 const MAX_TRAVEL = 50;
 
 interface Resources {
@@ -22,7 +22,7 @@ interface Resources {
   renderable: Renderable;
 }
 
-/** Conservative world bounds: drop height vertically, drag-limited travel along x. */
+/** Conservative world bounds: the drop height on y and the drag-limited travel along x. */
 export function bouncingBallBounds(params: BouncingBallParams): Bounds {
   const r = params.radius;
   const travel =
@@ -125,7 +125,7 @@ class BouncingBallSim implements Simulation<BouncingBallParams> {
         bounds: bouncingBallBounds(params),
       };
     }
-    // Re-apply radius and ground contact now, so edits show even while paused.
+    // Apply the radius and ground contact now, so edits also show while paused.
     const encoder = res.ctx.device.createCommandEncoder({ label: 'bouncing-ball-project' });
     const pass = encoder.beginComputePass({ label: 'bouncing-ball-project' });
     this.dispatch(pass, res.projectPipeline, res);

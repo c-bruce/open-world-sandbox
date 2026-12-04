@@ -52,7 +52,7 @@ export class MeshFeature implements RenderFeature {
 
   static async create({ api, layouts }: FeatureContext): Promise<MeshFeature> {
     const module = await api.createShaderModule('mesh', wgsl.frame + wgsl.lighting + meshWgsl);
-    // Group 1, per renderable: instance data + material.
+    // Group 1, for each renderable: instance data and material.
     const instanceLayout = api.device.createBindGroupLayout({
       label: 'mesh-instance-layout',
       entries: [
@@ -82,7 +82,8 @@ export class MeshFeature implements RenderFeature {
         primitive: { topology: 'triangle-list', cullMode: 'back' },
         depthStencil: { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true },
       });
-    // Reversed-Z: negative bias pushes stored depth away from the sun to avoid acne.
+    // Reversed-Z: a negative bias moves the stored depth away from the sun. This prevents shadow
+    // acne.
     const shadow = (label: string, entryPoint: string) =>
       api.createRenderPipeline({
         label,
@@ -111,8 +112,8 @@ export class MeshFeature implements RenderFeature {
   }
 
   /**
-   * Syncs cached GPU resources with this frame's renderables, frees those no longer present,
-   * and returns world bounds of shadow casters.
+   * Syncs the cached GPU resources with the renderables of this frame and destroys the resources
+   * of renderables that went away. Returns the world bounds of the shadow casters.
    */
   prepare(renderables: readonly Renderable[]): Bounds[] {
     this.frameIndex++;

@@ -1,6 +1,6 @@
 import type { Vec3 } from './types';
 
-/** Must match SKY_SCALE in atmosphere.wgsl. */
+/** Must be equal to SKY_SCALE in atmosphere.wgsl. */
 export const SKY_SCALE = 0.0045;
 
 type Perez = readonly [number, number, number, number, number];
@@ -82,7 +82,10 @@ export function skyRadiance(dirIn: Vec3, sunDir: Vec3, turbidity: number, intens
   ];
 }
 
-/** Fraction of sunlight reaching the ground: Rayleigh + turbidity-scaled Mie over the air mass. */
+/**
+ * Fraction of sunlight that gets to the ground: Rayleigh and turbidity-scaled Mie over the air
+ * mass.
+ */
 export function sunTransmittance(sunDir: Vec3, turbidity: number): Vec3 {
   const zenithDeg = Math.min(
     90 - (Math.asin(Math.min(Math.max(sunDir[1], -1), 1)) * 180) / Math.PI,
@@ -98,15 +101,15 @@ export function sunTransmittance(sunDir: Vec3, turbidity: number): Vec3 {
 }
 
 export interface Ambient {
-  /** Cosine-weighted sky radiance seen by an up-facing surface. */
+  /** Cosine-weighted sky radiance on a surface that faces up. */
   sky: Vec3;
-  /** Light bounced up from the ground (assumed albedo 0.3). */
+  /** Light that the ground reflects up (albedo 0.3). */
   ground: Vec3;
 }
 
 const GROUND_BOUNCE_ALBEDO = 0.3;
 
-/** Integrates the sky dome once per frame so shaders can use a constant ambient term. */
+/** Integrates the sky dome one time in each frame. Thus shaders can use a constant ambient term. */
 export function skyAmbient(sunDir: Vec3, turbidity: number, intensity: number): Ambient {
   const sky: [number, number, number] = [0, 0, 0];
   const rings = 8;

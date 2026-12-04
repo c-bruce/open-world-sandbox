@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import { bouncingBallParamsSchema } from './bouncing-ball';
 
-/** One params schema per sim; adding a key here adds a `SimId`. */
+/** One params schema for each sim. Each key is a `SimId`. */
 export const simSchemas = {
   'bouncing-ball': bouncingBallParamsSchema,
 } as const;

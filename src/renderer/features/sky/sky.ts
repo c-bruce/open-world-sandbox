@@ -4,7 +4,7 @@ import type { RenderStats } from '../../types';
 import type { FeatureContext, RenderFeature } from '../feature';
 import skyWgsl from './sky.wgsl?raw';
 
-/** Preetham sky + sun disc; drawn last at the far plane so covered pixels are skipped. */
+/** Preetham sky and sun disc. Drawn last, at the far plane, so the GPU skips covered pixels. */
 export class SkyFeature implements RenderFeature {
   private readonly pipeline: GPURenderPipeline;
 
@@ -30,7 +30,7 @@ export class SkyFeature implements RenderFeature {
     return new SkyFeature(pipeline);
   }
 
-  /** Expects the frame bind group at group 0; draw after everything that writes depth. */
+  /** Needs the frame bind group at group 0. Draw it after all draws that write depth. */
   drawMain(pass: GPURenderPassEncoder, stats: RenderStats): void {
     pass.setPipeline(this.pipeline);
     pass.draw(3);
@@ -38,6 +38,6 @@ export class SkyFeature implements RenderFeature {
     stats.triangles++;
   }
 
-  /** Nothing to free: pipelines have no `destroy` in WebGPU. */
+  /** Empty: this feature has no buffers or textures. */
   destroy(): void {}
 }

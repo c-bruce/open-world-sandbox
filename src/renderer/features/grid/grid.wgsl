@@ -7,7 +7,10 @@ struct GridOut {
   @builtin(frag_depth) depth: f32,
 }
 
-/** Anti-aliased line coverage for a grid of `spacing`, `widthPx` wide; fades once cells shrink to pixels. */
+/**
+ * Anti-aliased line coverage for a grid of `spacing`, `widthPx` wide. Fades when cells become as
+ * small as pixels.
+ */
 fn gridLines(p: vec2f, spacing: f32, widthPx: f32) -> f32 {
   let coord = p / spacing;
   let deriv = max(fwidth(coord), vec2f(1e-6));
@@ -27,7 +30,7 @@ fn fs_grid(in: FullscreenOut) -> GridOut {
   let t = -origin.y / dir.y;
   let hit = origin + dir * abs(t);
 
-  // Derivatives are taken before any discard to stay in uniform control flow.
+  // Get the derivatives before a discard, to stay in uniform control flow.
   let cell = frame.grid.x;
   let minor = gridLines(hit.xz, cell, 1.0);
   let major = gridLines(hit.xz, cell * frame.grid.y, 1.5);
@@ -43,7 +46,7 @@ fn fs_grid(in: FullscreenOut) -> GridOut {
 
   let up = vec3f(0.0, 1.0, 0.0);
   let lit = shadeLit(albedo, 0.9, up, hit, shadowFactor(hit, up));
-  // Aerial haze so the ground meets the sky at the horizon.
+  // Aerial haze, so that the ground and the sky meet at the horizon.
   let haze = 1.0 - exp(-dist / (frame.grid.z * 2.5));
   let color = mix(lit, skyRadiance(dir), haze);
 

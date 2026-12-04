@@ -6,8 +6,8 @@ export interface CanvasSize {
 }
 
 /**
- * Keeps the canvas backing store at device-pixel resolution and reports changes,
- * so size-dependent textures can be recreated.
+ * Keeps the canvas backing store at device-pixel resolution and reports changes. Thus the
+ * renderer can create its size-dependent textures again.
  */
 export function observeCanvasSize(
   canvas: HTMLCanvasElement,
@@ -21,7 +21,7 @@ export function observeCanvasSize(
     const entry = entries.at(-1);
     if (!entry) return;
     const dpr = devicePixelRatio;
-    // Missing in browsers without device-pixel-content-box support.
+    // Not available in browsers without device-pixel-content-box support.
     const devicePixelSizes = entry.devicePixelContentBoxSize as
       readonly ResizeObserverSize[] | undefined;
     const devicePixels = devicePixelSizes?.at(0);

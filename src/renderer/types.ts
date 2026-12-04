@@ -16,7 +16,7 @@ export interface MeshHandle {
   bounds: Bounds;
 }
 
-/** Shared meshes owned by the renderer; sims reference them and never destroy them. */
+/** Shared meshes that the renderer owns. Sims use them and never destroy them. */
 export interface MeshLibrary {
   /** Unit cube centred on the origin (side 1 m). */
   cube: MeshHandle;
@@ -33,24 +33,24 @@ export interface LitMaterial {
   roughness: number;
 }
 
-/** Where per-instance transforms come from. */
+/** The source of the instance transforms. */
 export type InstanceSource =
-  /** CPU transforms, uploaded once: 16 floats (column-major mat4) per instance. */
+  /** CPU transforms, uploaded one time: 16 floats (column-major mat4) for each instance. */
   | { kind: 'static'; transforms: Float32Array }
-  /** A sim-owned STORAGE buffer, read directly by the vertex shader with no copy. */
+  /** A STORAGE buffer that the sim owns. The vertex shader reads it directly, with no copy. */
   | {
       kind: 'storage';
       buffer: GPUBuffer;
       count: number;
       /** `array<vec4f>`: xyz = centre, w = uniform scale (radius for the unit sphere). */
       layout: 'posRadius';
-      /** Conservative world bounds of every instance; used to fit the shadow map. */
+      /** Conservative world bounds of all instances. The shadow map fits around them. */
       bounds: Bounds;
     };
 
 /**
- * Something the renderer draws. Return the same object each frame for as long as it
- * should exist: GPU resources are cached per object and freed once it stops appearing.
+ * An object that the renderer draws. Return the same object in each frame while it exists. The
+ * renderer caches GPU resources for each object and destroys them when the object goes away.
  */
 export interface Renderable {
   label: string;
@@ -61,7 +61,7 @@ export interface Renderable {
   receivesShadow: boolean;
 }
 
-/** Counts from the last `Renderer.encode`, shown in the performance overlay. */
+/** Counts from the last `Renderer.encode`, for the performance overlay. */
 export interface RenderStats {
   drawCalls: number;
   triangles: number;

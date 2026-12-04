@@ -28,7 +28,7 @@ const grid = z.object({
     .meta({ label: 'Fade distance (m)', step: 10 }),
 });
 
-/** Camera clamp ranges as [min, max]: distance in metres, pitch in degrees. */
+/** Camera limits as [min, max]: distance (m) and pitch (°). */
 export const CAMERA_LIMITS = { distance: [1, 200], pitch: [1, 89] } as const;
 
 const camera = z.object({

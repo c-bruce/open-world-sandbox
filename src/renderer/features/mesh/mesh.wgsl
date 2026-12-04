@@ -4,7 +4,8 @@ struct Material {
   receivesShadow: u32,
 }
 
-// Static: 4 vec4 columns per instance (mat4). posRadius: one vec4 (xyz, radius) per instance.
+// Static: 4 vec4 columns (mat4) for each instance. posRadius: one vec4 (xyz, radius) for each
+// instance.
 @group(1) @binding(0) var<storage, read> instanceData: array<vec4f>;
 @group(1) @binding(1) var<uniform> material: Material;
 
@@ -34,7 +35,8 @@ fn posRadiusModel(instance: u32) -> mat4x4f {
   );
 }
 
-// Models use uniform scale only, so the upper 3x3 transforms normals correctly once renormalised.
+// Models use only uniform scale. Thus the upper 3x3 transforms normals correctly after
+// normalisation.
 fn litVertex(v: VertexIn, model: mat4x4f) -> VertexOut {
   let world = model * vec4f(v.position, 1.0);
   var out: VertexOut;
