@@ -22,11 +22,14 @@ Run `npm run check` before you say that work is complete. CI runs the same comma
 ## Workflow
 
 1. **Issue:** each piece of work has a GitHub issue. Use the template in `.github/ISSUE_TEMPLATE/`.
-2. **Branch:** `<initials>/<issue>-<slug>`, for example `cb/14-camera-limit-constants`.
-3. **Commits:** short subject lines in the imperative ("Add CAMERA_LIMITS shared constant to
+2. **Blocked by:** when you create, split or change the scope of an issue, update its "Blocked by"
+   links. Remove links that are not correct. Use `gh api graphql` with `addBlockedBy` and
+   `removeBlockedBy`. Do not list blockers in the issue body.
+3. **Branch:** `<initials>/<issue>-<slug>`, for example `cb/14-camera-limit-constants`.
+4. **Commits:** short subject lines in the imperative ("Add CAMERA_LIMITS shared constant to
    schema").
-4. **PR:** use `.github/pull_request_template.md`. Start the body with `Closes #<n>`.
-5. If a change alters a rule, a layer boundary or a convention, update the related `CLAUDE.md`
+5. **PR:** use `.github/pull_request_template.md`. Start the body with `Closes #<n>`.
+6. If a change alters a rule, a layer boundary or a convention, update the related `CLAUDE.md`
    and `ARCHITECTURE.md` in the same PR.
 
 ## Layers

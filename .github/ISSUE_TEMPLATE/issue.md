@@ -29,11 +29,11 @@ about: A piece of work, bug or feature, scoped for one PR
 
 -
 
-## Dependencies
+## Related
 
-<!-- Issues or PRs that must land first, or "None." -->
+<!-- Not blockers. Set blockers with "Blocked by" in the issue sidebar. Delete this section if there is no related work. -->
 
-- None.
+-
 
 ## Open questions (for grilling)
 
