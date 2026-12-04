@@ -1,15 +1,11 @@
 # physics/
 
-## Owns
-
-Reusable solvers shared by more than one sim (empty for now). A solver used by one sim stays in
-that sim's folder until a second sim needs it.
-
-## May import
-
-`gpu`, `schema` (enforced by depcruise).
+Reusable solvers that more than one sim uses (empty at this time). The repository rules are in
+the [root CLAUDE.md](../../CLAUDE.md).
 
 ## Rules
 
-- Solvers record compute work into a pass they are given; they never submit or open passes.
-- Solvers don't draw. What to draw is the sim's `Renderable`.
+- Keep a solver that one sim uses in the folder of that sim. Move it here when a second sim needs
+  it.
+- A solver records compute work into a pass that it gets. It does not open a pass or submit.
+- A solver does not draw. The `Renderable` of the sim tells what to draw.

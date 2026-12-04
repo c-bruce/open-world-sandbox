@@ -7,7 +7,7 @@ export type { SimId, SimParamsFor };
 export { CAMERA_LIMITS } from './scene';
 /** Shared environment: sun, sky, exposure, grid and camera. */
 export type SceneParams = z.output<typeof sceneParamsSchema>;
-/** App-level settings: current sim, transport and overlay. */
+/** App settings: current sim, transport and overlay. */
 export type AppParams = z.output<typeof appParamsSchema>;
 
 /** Result of validating untrusted input (UI edits, URL params). */
@@ -27,7 +27,7 @@ export interface JsonSchema {
   [key: string]: unknown;
 }
 
-// Mapped type so indexing by a generic Id keeps the id → params correlation.
+// A mapped type keeps the relation between id and params when a generic Id is the index.
 const typedSimSchemas: { [Id in SimId]: z.ZodType<SimParamsFor<Id>> } = simSchemas;
 
 function parseWith<T>(schema: z.ZodType<T>, input: unknown): ParseResult<T> {
@@ -45,12 +45,12 @@ function jsonSchemaOf(schema: z.ZodType): JsonSchema {
   return z.toJSONSchema(schema, { io: 'input' }) as JsonSchema;
 }
 
-/** Registered sim ids, in declaration order; routing falls back to the first. */
+/** Registered sim ids, in declaration order. Routing uses the first id as the fallback. */
 export function simIds(): readonly SimId[] {
   return simIdList;
 }
 
-/** Validate `input` against sim `id`'s schema, filling missing fields with defaults. */
+/** Validate `input` against the schema of sim `id`. Missing fields get their defaults. */
 export function parseSimParams<Id extends SimId>(
   id: Id,
   input: unknown,
@@ -58,12 +58,12 @@ export function parseSimParams<Id extends SimId>(
   return parseWith(typedSimSchemas[id], input);
 }
 
-/** Every field of sim `id` at its default. */
+/** All fields of sim `id` at their defaults. */
 export function defaultSimParams<Id extends SimId>(id: Id): SimParamsFor<Id> {
   return defaultsOf(typedSimSchemas[id]);
 }
 
-/** JSON Schema of sim `id`'s params; the UI builds its controls from this. */
+/** JSON Schema of the params of sim `id`. The UI creates its controls from it. */
 export function simParamsJsonSchema(id: SimId): JsonSchema {
   return jsonSchemaOf(typedSimSchemas[id]);
 }

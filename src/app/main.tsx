@@ -63,7 +63,7 @@ async function start(gpu: GpuContext): Promise<Engine> {
   let renderer: Renderer | null = null;
   const sizer = observeCanvasSize(canvas, gpu.device, (size) => renderer?.resize(size));
   renderer = await Renderer.create(gpu, api, profiler, sizer.current());
-  // The canvas may have resized while pipelines were compiling.
+  // The canvas size can change while the pipelines compile.
   renderer.resize(sizer.current());
 
   const route = parseRoute(location.hash);
@@ -81,12 +81,12 @@ async function start(gpu: GpuContext): Promise<Engine> {
   });
   syncRoute(engine);
   engine.start();
-  // Dev-only console handle for inspecting stores and metrics.
+  // Console handle, in development only, to examine stores and metrics.
   if (import.meta.env.DEV) Object.assign(window, { engine });
   return engine;
 }
 
-/** Keeps `#/<simId>?perf=1&p=<params>` in step with the engine, in both directions. */
+/** Keeps the URL and the engine in sync, in the two directions. */
 function syncRoute(engine: Engine) {
   const current = (): Route => {
     const { app, sim } = engine.params.getSnapshot();
@@ -96,7 +96,7 @@ function syncRoute(engine: Engine) {
     const hash = formatRoute(current());
     if (hash !== location.hash) history.replaceState(null, '', hash);
   };
-  // Normalise the URL straight away, e.g. replacing invalid params with defaults.
+  // Normalise the URL immediately, for example to replace params that are not valid with defaults.
   writeUrl();
 
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -108,7 +108,7 @@ function syncRoute(engine: Engine) {
   window.addEventListener('hashchange', () => {
     const route = parseRoute(location.hash);
     const now = current();
-    // Compared as strings: SimId can be a single literal type.
+    // Compare as strings, because SimId can be a single literal type.
     const nextSim: string = route.sim;
     if (nextSim !== now.sim) {
       engine.setSim(route.sim, route.params);

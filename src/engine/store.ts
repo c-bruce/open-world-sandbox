@@ -1,10 +1,10 @@
-/** Minimal external store compatible with React's `useSyncExternalStore`. */
+/** Minimal external store that is compatible with the React `useSyncExternalStore`. */
 export interface Store<T> {
   getSnapshot: () => T;
   subscribe: (listener: () => void) => () => void;
 }
 
-/** Owner-side view of a store; `set` notifies only when the value changes by `Object.is`. */
+/** Owner-side view of a store. `set` notifies only if the value changes by `Object.is`. */
 export interface WritableStore<T> extends Store<T> {
   set: (next: T) => void;
   update: (fn: (current: T) => T) => void;

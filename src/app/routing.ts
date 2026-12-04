@@ -1,13 +1,13 @@
 import { defaultSimParams, parseSimParams, simIds, type SimId, type SimParamsFor } from '../schema';
 
-/** What the URL hash encodes. Scene and camera are deliberately left out. */
+/** The data in the URL hash. The scene and the camera are not in it, by design. */
 export interface Route {
   sim: SimId;
   perf: boolean;
   params: SimParamsFor<SimId>;
 }
 
-/** Parses `#/<simId>?perf=1&p=<base64url JSON>`; anything invalid falls back to defaults. */
+/** Parses `#/<simId>?perf=1&p=<base64url JSON>`. Values that are not valid get their defaults. */
 export function parseRoute(hash: string): Route {
   const [path = '', query = ''] = hash.replace(/^#\/?/, '').split('?');
   const ids = simIds();
@@ -25,7 +25,7 @@ export function parseRoute(hash: string): Route {
   };
 }
 
-/** Inverse of `parseRoute`; only params that differ from the defaults are encoded. */
+/** Inverse of `parseRoute`. Encodes only the params that are different from the defaults. */
 export function formatRoute({ sim, perf, params }: Route): string {
   const defaults: Record<string, unknown> = defaultSimParams(sim);
   const changed = Object.fromEntries(

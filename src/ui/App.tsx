@@ -8,11 +8,11 @@ import { SidePanel } from './SidePanel';
 import './styles.css';
 
 interface AppProps {
-  /** Created before the GPU is ready; App mounts it into the viewport. */
+  /** Created before the GPU is ready. App mounts it into the viewport. */
   canvas: HTMLCanvasElement;
-  /** Null until startup finishes; only the canvas is shown until then. */
+  /** Null until startup is complete. Until then, App shows only the canvas. */
   engine: Engine | null;
-  /** When set, shown instead of the panel and overlay. */
+  /** If set, App shows it in place of the panel and overlay. */
   error?: FatalError;
 }
 

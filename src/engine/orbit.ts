@@ -3,7 +3,7 @@ import type { SceneParams } from '../schema';
 type Camera = SceneParams['camera'];
 type Range = readonly [number, number];
 
-/** Clamp ranges for camera distance (m) and pitch (degrees), as [min, max]. */
+/** Limits for camera distance (m) and pitch (°), as [min, max]. */
 export interface OrbitRanges {
   distance: Range;
   pitch: Range;
@@ -23,7 +23,10 @@ export function orbit(camera: Camera, dxPx: number, dyPx: number, ranges: OrbitR
   };
 }
 
-/** Grab-the-ground pan in the camera's horizontal frame; `viewHeightPx` scales pixels to metres. */
+/**
+ * Pan that holds the ground point under the pointer, in the horizontal frame of the camera.
+ * `viewHeightPx` converts pixels to metres.
+ */
 export function pan(camera: Camera, dxPx: number, dyPx: number, viewHeightPx: number): Camera {
   const metresPerPx =
     (2 * camera.distance * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(viewHeightPx, 1);
@@ -46,8 +49,7 @@ export function zoom(camera: Camera, factor: number, ranges: OrbitRanges): Camer
 }
 
 /**
- * Drag to orbit, right-drag / shift-drag / two fingers to pan, wheel / pinch to zoom.
- * Returns a function that removes the listeners.
+ * Adds orbit, pan and zoom input to the canvas. Returns a function that removes the listeners.
  */
 export function attachOrbitControls(
   element: HTMLElement,

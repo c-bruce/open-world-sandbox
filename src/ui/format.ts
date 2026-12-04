@@ -10,7 +10,7 @@ export function formatCount(n: number): string {
   return String(n);
 }
 
-/** Enough decimals to show one `step` of resolution. */
+/** Number of decimals that shows one `step` of resolution. */
 export function formatNumber(value: number, step: number): string {
   const decimals = step >= 1 ? 0 : Math.min(4, Math.ceil(-Math.log10(step)));
   return value.toFixed(decimals);

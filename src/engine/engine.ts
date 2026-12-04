@@ -19,7 +19,10 @@ import { FixedTimestep } from './timestep';
 
 const METRICS_PUBLISH_MS = 250;
 
-/** Every user-tweakable value. Treated as immutable: writers replace it, readers compare by reference. */
+/**
+ * All the values that a person can change. Immutable: writers replace it and readers compare by
+ * reference.
+ */
 export interface ParamsState {
   app: AppParams;
   scene: SceneParams;
@@ -30,11 +33,11 @@ export interface ParamsState {
 export interface SimStatus {
   id: SimId;
   loading: boolean;
-  /** Message from a failed `init`, or null. */
+  /** Message from an `init` that failed, or null. */
   error: string | null;
 }
 
-/** Everything the engine needs; built by app/main.tsx. */
+/** All the inputs of the engine. app/main.tsx creates them. */
 export interface EngineOptions {
   gpu: GpuContext;
   api: GpuApi;
@@ -42,13 +45,14 @@ export interface EngineOptions {
   renderer: Renderer;
   canvas: HTMLCanvasElement;
   registry: SimRegistry;
-  /** Starting values; anything omitted uses the schema defaults. */
+  /** Initial values. Omitted values use the schema defaults. */
   initial?: { app?: AppParams; sim?: SimParamsFor<SimId> };
 }
 
 /** Frame loop, timestep, sim lifecycle and the stores the UI reads. */
 export class Engine {
   readonly params: Store<ParamsState>;
+  /** Aggregated over `METRICS_WINDOW_SECONDS` and published every `METRICS_PUBLISH_MS`. */
   readonly metrics: Store<MetricsSnapshot>;
   readonly status: Store<SimStatus>;
   readonly frameHistory = new FrameHistory();
@@ -98,7 +102,7 @@ export class Engine {
     void this.loadSim(app.sim, this.paramsStore.getSnapshot().sim);
   }
 
-  /** Begin the requestAnimationFrame loop (idempotent). */
+  /** Start the requestAnimationFrame loop (idempotent). */
   start(): void {
     if (this.rafId) return;
     const frame = (now: number) => {
@@ -108,17 +112,17 @@ export class Engine {
     this.rafId = requestAnimationFrame(frame);
   }
 
-  /** Pause the frame loop; the sim and its resources are kept. */
+  /** Stop the frame loop for a time. The sim and its resources stay. */
   stop(): void {
     cancelAnimationFrame(this.rafId);
     this.rafId = 0;
     this.lastFrameTime = null;
   }
 
-  /** Replace app params. Changing `app.sim` loads that sim with its default params. */
+  /** Replace the app params. A change to `app.sim` loads that sim with its default params. */
   setApp(app: AppParams): void {
     const previous = this.paramsStore.getSnapshot();
-    // Compared as strings: SimId can be a single literal type.
+    // Compare as strings, because SimId can be a single literal type.
     const nextId: string = app.sim;
     if (nextId !== previous.app.sim) {
       const sim = defaultSimParams(app.sim);
@@ -129,41 +133,41 @@ export class Engine {
     }
   }
 
-  /** Switch to `id` (or reload it) starting from `params`. */
+  /** Change to sim `id` (or load it again) with `params`. */
   setSim<Id extends SimId>(id: Id, params: SimParamsFor<Id>): void {
     this.paramsStore.update((s) => ({ ...s, app: { ...s.app, sim: id }, sim: params }));
     void this.loadSim(id, params);
   }
 
-  /** Replace scene params; used from the next frame. */
+  /** Replace the scene params. The next frame uses them. */
   setScene(scene: SceneParams): void {
     this.paramsStore.update((s) => ({ ...s, scene }));
   }
 
-  /** Replace the current sim's params; `sim.setParams` runs at the start of the next frame. */
+  /** Replace the params of the current sim. `sim.setParams` runs at the start of the next frame. */
   setSimParams(sim: SimParamsFor<SimId>): void {
     this.paramsStore.update((s) => ({ ...s, sim }));
   }
 
-  /** Advance exactly one fixed step on the next frame (while paused). */
+  /** Run one fixed step in the next frame (while paused). */
   stepOnce(): void {
     this.timestep.requestStep();
   }
 
-  /** Restart the current sim from its initial state and zero the sim clock. */
+  /** Start the current sim again from its initial state and set the sim clock to zero. */
   reset(): void {
     this.sim?.reset();
     this.simTime = 0;
     this.timestep.reset();
   }
 
-  /** Dispose the current sim and load `id` again from scratch. */
+  /** Dispose the current sim and load `id` again from the start. */
   reloadSim(): Promise<void> {
     const { app, sim } = this.paramsStore.getSnapshot();
     return this.loadSim(app.sim, sim);
   }
 
-  /** Stop the loop, detach input handlers and dispose the sim. */
+  /** Stop the loop, remove the input handlers and dispose the sim. */
   dispose(): void {
     this.stop();
     this.detachControls();
@@ -228,7 +232,7 @@ export class Engine {
     profiler.beginFrame();
     const encoder = device.createCommandEncoder({ label: 'frame' });
 
-    // Opened even with zero substeps so the `sim` timing row stays continuous.
+    // Open the pass also with zero substeps, so the `sim` timing row has no gaps.
     if (sim) {
       const pass = encoder.beginComputePass({
         label: 'sim',

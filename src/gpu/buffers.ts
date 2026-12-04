@@ -1,7 +1,7 @@
 import { alignTo } from './bytes';
 import type { MemoryTracker } from './memory';
 
-/** Create a tracked buffer and upload `data`; adds COPY_DST and pads the size to 4 bytes. */
+/** Create a tracked buffer and upload `data`. Adds COPY_DST and pads the size to 4 bytes. */
 export function createBufferWithData(
   memory: MemoryTracker,
   label: string,
@@ -26,7 +26,7 @@ export function writeBuffer(
   device.queue.writeBuffer(buffer, byteOffset, data.buffer, data.byteOffset, data.byteLength);
 }
 
-/** CPU-side mirror of a uniform buffer; write through `f32`/`u32`, then `upload()`. */
+/** CPU-side copy of a uniform buffer. Write through `f32` or `u32`, then call `upload()`. */
 export class UniformBuffer {
   readonly buffer: GPUBuffer;
   readonly f32: Float32Array<ArrayBuffer>;

@@ -4,7 +4,9 @@ import type { RenderStats } from '../../types';
 import type { FeatureContext, RenderFeature } from '../feature';
 import gridWgsl from './grid.wgsl?raw';
 
-/** Infinite ground plane at y = 0, ray-cast per pixel; writes real depth and receives shadows. */
+/**
+ * Infinite ground plane at y = 0, ray-cast for each pixel. Writes real depth and receives shadows.
+ */
 export class GridFeature implements RenderFeature {
   private readonly pipeline: GPURenderPipeline;
 
@@ -30,7 +32,7 @@ export class GridFeature implements RenderFeature {
     return new GridFeature(pipeline);
   }
 
-  /** Expects the frame bind group at group 0. */
+  /** Needs the frame bind group at group 0. */
   drawMain(pass: GPURenderPassEncoder, stats: RenderStats): void {
     pass.setPipeline(this.pipeline);
     pass.draw(3);
@@ -38,6 +40,6 @@ export class GridFeature implements RenderFeature {
     stats.triangles++;
   }
 
-  /** Nothing to free: pipelines have no `destroy` in WebGPU. */
+  /** Empty: this feature has no buffers or textures. */
   destroy(): void {}
 }

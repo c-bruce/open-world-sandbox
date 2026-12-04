@@ -1,12 +1,12 @@
 import { extent3d, textureByteSize } from './bytes';
 
-/** Bytes of live tracked resources, in total and summed per label. */
+/** Bytes of live tracked resources, in total and for each label. */
 export interface MemorySnapshot {
   totalBytes: number;
   byLabel: ReadonlyMap<string, number>;
 }
 
-/** Tallies bytes of live GPU buffers and textures by label. */
+/** Counts the bytes of live GPU buffers and textures for each label. */
 export class MemoryTracker {
   private readonly live = new Map<GPUBuffer | GPUTexture, { label: string; bytes: number }>();
 

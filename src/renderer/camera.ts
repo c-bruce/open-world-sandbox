@@ -4,20 +4,21 @@ import type { Vec3 } from './types';
 const NEAR = 0.05;
 const deg = Math.PI / 180;
 
-/** Orbit camera, structurally the same as `SceneParams['camera']`. */
+/**
+ * Orbit camera with the same shape as `SceneParams['camera']`, which gives the axis conventions.
+ */
 export interface OrbitCamera {
   target: { x: number; y: number; z: number };
-  /** Metres from the target. */
+  /** Distance from the target (m). */
   distance: number;
-  /** Degrees; 0 looks along -z. */
   yaw: number;
-  /** Degrees above the target. */
+  /** Angle above the target (°). */
   pitch: number;
-  /** Vertical field of view, degrees. */
+  /** Vertical field of view (°). */
   fov: number;
 }
 
-/** Eye position for an orbit camera; yaw 0 looks along -z, pitch > 0 is above the target. */
+/** Eye position for an orbit camera. */
 export function orbitEye({ target, distance, yaw, pitch }: OrbitCamera): Vec3 {
   const cp = Math.cos(pitch * deg);
   return [
@@ -37,10 +38,7 @@ export function projectionMatrix(fovDeg: number, aspect: number): Mat4 {
   return mat4.perspectiveReverseZ(fovDeg * deg, aspect, NEAR, Infinity);
 }
 
-/**
- * Unit vector pointing towards the sun. Azimuth is clockwise from -z (north) towards
- * +x (east); elevation is above the horizon.
- */
+/** Unit vector that points to the sun, from the angles in `SceneParams['sun']`. */
 export function sunDirection(azimuthDeg: number, elevationDeg: number): Vec3 {
   const az = azimuthDeg * deg;
   const el = elevationDeg * deg;

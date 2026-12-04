@@ -91,7 +91,7 @@ const SPARK_WIDTH = 200;
 const SPARK_HEIGHT = 36;
 const TARGET_MS = 1000 / 60;
 
-/** Frame-time history drawn imperatively every animation frame, outside React rendering. */
+/** Frame-time history, drawn directly in each animation frame, outside React. */
 function Sparkline({ history }: { history: FrameHistory }) {
   const ref = useRef<HTMLCanvasElement>(null);
 

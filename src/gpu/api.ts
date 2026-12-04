@@ -4,7 +4,7 @@ import { createShaderModule } from './shaders';
 
 type Labelled<T> = T & { label: string };
 
-/** Resource helpers with memory tracking; every resource must carry a label. */
+/** Resource helpers with memory tracking. Each resource must have a label. */
 export interface GpuApi {
   readonly device: GPUDevice;
   readonly memory: MemoryTracker;

@@ -4,11 +4,11 @@ export const METRICS_WINDOW_SECONDS = 2;
 export const FRAME_HISTORY_LENGTH = 240;
 
 export interface FrameSample {
-  /** Wall-clock time of the frame (ms, performance.now()). */
+  /** Wall-clock time of the frame (ms, from performance.now()). */
   time: number;
-  /** Interval since the previous frame (ms). */
+  /** Time since the previous frame (ms). */
   frameMs: number;
-  /** Main-thread time spent producing the frame (ms). */
+  /** Main-thread time for the frame (ms). */
   cpuMs: number;
   substeps: number;
   drawCalls: number;
@@ -19,10 +19,10 @@ export interface MetricsSnapshot {
   fps: number;
   frameMsAvg: number;
   frameMsP99: number;
-  /** Average FPS over the slowest 1% of frames in the window. */
+  /** Average FPS of the slowest 1% of frames in the window. */
   onePercentLowFps: number;
   cpuMsAvg: number;
-  /** ms per pass label, or null when timestamp queries are unavailable. */
+  /** Time for each pass label (ms), or null if timestamp queries are not available. */
   gpuMs: PassTimings | null;
   substeps: number;
   drawCalls: number;
@@ -45,14 +45,14 @@ export const emptyMetrics: MetricsSnapshot = {
   canvas: { width: 0, height: 0, dpr: 1 },
 };
 
-/** Nearest-rank percentile (p in 0..100) of an ascending-sorted array. */
+/** Nearest-rank percentile (p in 0..100) of an array in ascending order. */
 export function percentile(sorted: readonly number[], p: number): number {
   if (sorted.length === 0) return 0;
   const rank = Math.ceil((p / 100) * sorted.length);
   return sorted[Math.min(Math.max(rank, 1), sorted.length) - 1] ?? 0;
 }
 
-/** Mean of the slowest `fraction` of frame times (at least one frame). */
+/** Mean of the slowest `fraction` of frame times (minimum one frame). */
 export function slowestMean(sorted: readonly number[], fraction: number): number {
   if (sorted.length === 0) return 0;
   const count = Math.max(1, Math.round(sorted.length * fraction));
@@ -60,10 +60,10 @@ export function slowestMean(sorted: readonly number[], fraction: number): number
   return slowest.reduce((sum, v) => sum + v, 0) / slowest.length;
 }
 
-/** Ring of recent frame times for the sparkline; read without copying. */
+/** Ring of recent frame times for the sparkline. It is not a store: read it without a copy. */
 export class FrameHistory {
   readonly values = new Float32Array(FRAME_HISTORY_LENGTH);
-  /** Index of the next write; the oldest sample sits here once full. */
+  /** Index of the next write. When the ring is full, the oldest sample is at this index. */
   head = 0;
   count = 0;
 
@@ -74,7 +74,7 @@ export class FrameHistory {
   }
 }
 
-/** Rolling-window aggregation of per-frame samples. */
+/** Aggregates the samples of each frame over a rolling window. */
 export class MetricsAggregator {
   private samples: FrameSample[] = [];
 

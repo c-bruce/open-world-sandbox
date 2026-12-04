@@ -4,10 +4,10 @@ import { SlotRing } from './ring';
 const MAX_PASSES = 8;
 const READBACK_SLOTS = 4;
 
-/** GPU milliseconds per pass label, e.g. `{ sim, shadow, main, tonemap }`. */
+/** GPU time for each pass label (ms), for example `{ sim, shadow, main, tonemap }`. */
 export type PassTimings = Readonly<Record<string, number>>;
 
-/** Converts begin/end timestamp pairs (ns) to milliseconds per label. */
+/** Converts begin and end timestamp pairs (ns) to milliseconds for each label. */
 export function timestampsToMs(times: BigUint64Array, labels: readonly string[]): PassTimings {
   const out: Record<string, number> = {};
   labels.forEach((label, i) => {
@@ -19,8 +19,9 @@ export function timestampsToMs(times: BigUint64Array, labels: readonly string[])
 }
 
 /**
- * Per-pass GPU timing via timestamp queries. Results are read back through a ring
- * of mappable buffers, so a frame never waits on a previous frame's readback.
+ * GPU timing for each pass with timestamp queries. A ring of mappable buffers holds the
+ * results, so a frame never waits for the readback of an earlier frame. Thus the timings are
+ * one or two frames late.
  */
 export class GpuProfiler {
   private readonly querySet: GPUQuerySet | null = null;
@@ -67,7 +68,7 @@ export class GpuProfiler {
     this.pendingSlot = null;
   }
 
-  /** Spread into a pass descriptor; `undefined` when timing is unavailable. */
+  /** Spread into a pass descriptor. `undefined` if timing is not available. */
   timestampWrites(label: string): GPURenderPassTimestampWrites | undefined {
     if (!this.querySet || this.frameLabels.length >= MAX_PASSES) return undefined;
     const index = this.frameLabels.push(label) - 1;
@@ -108,14 +109,14 @@ export class GpuProfiler {
         readback.unmap();
       })
       .catch(() => {
-        // Mapping fails only when the device is lost or the buffer destroyed.
+        // The map fails only if the device is lost or the buffer is destroyed.
       })
       .finally(() => {
         this.ring.release(slot);
       });
   }
 
-  /** Most recent per-pass timings in ms, or `null` when timestamps are unsupported. */
+  /** Most recent timings for each pass (ms), or `null` if timestamps are not supported. */
   results(): PassTimings | null {
     return this.latest;
   }

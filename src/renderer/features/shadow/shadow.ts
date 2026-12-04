@@ -7,16 +7,16 @@ import type { FeatureContext, RenderFeature } from '../feature';
 import { fitLightViewProj } from './lightfit';
 
 export const SHADOW_MAP_SIZE = 2048;
-/** World-space offset along the receiver normal before the shadow lookup (m). */
+/** World-space offset along the receiver normal before the shadow look-up (m). */
 export const SHADOW_NORMAL_BIAS = 0.02;
-/** Half-size of the region around the origin that always receives shadows (m). */
+/** Half the size of the area around the origin that always receives shadows (m). */
 const MIN_EXTENT = 8;
 
 const MIN_BOUNDS: Bounds = { min: [-MIN_EXTENT, 0, -MIN_EXTENT], max: [MIN_EXTENT, 2, MIN_EXTENT] };
 
 /**
  * Single directional shadow map. The renderer opens the shadow pass on `view` and samples it with
- * `sampler` in the main pass; meshes draw casters into it.
+ * `sampler` in the main pass. The mesh feature draws casters into it.
  */
 export class ShadowFeature implements RenderFeature {
   readonly view: GPUTextureView;
@@ -31,7 +31,7 @@ export class ShadowFeature implements RenderFeature {
     this.sampler = sampler;
   }
 
-  /** Returns a promise only to match every other feature's `create`. */
+  /** Returns a promise only to match the `create` of the other features. */
   static create({ api }: FeatureContext): Promise<ShadowFeature> {
     const texture = api.createTexture({
       label: 'shadow-map',

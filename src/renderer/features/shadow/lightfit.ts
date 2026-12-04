@@ -5,8 +5,8 @@ import type { Bounds, Vec3 } from '../../types';
 const DEPTH_MARGIN = 1;
 
 /**
- * Orthographic light view-projection looking along -sunDir, tightly enclosing `bounds`.
- * Depth is reversed like the main pass: nearest to the sun maps to 1.
+ * Orthographic light view-projection along -sunDir that tightly encloses `bounds`. Depth is
+ * reversed, as in the main pass: the point nearest to the sun maps to 1.
  */
 export function fitLightViewProj(sunDir: Vec3, bounds: Bounds): Mat4 {
   const center = vec3.lerp(bounds.min, bounds.max, 0.5);
@@ -30,7 +30,7 @@ export function fitLightViewProj(sunDir: Vec3, bounds: Bounds): Mat4 {
     maxY = Math.max(maxY, y);
     maxZ = Math.max(maxZ, z);
   }
-  // View space looks down -z; passing (far, near) to ortho reverses depth.
+  // View space looks along -z. The arguments (far, near) to ortho reverse the depth.
   const near = -maxZ - DEPTH_MARGIN;
   const far = -minZ + DEPTH_MARGIN;
   const proj = mat4.ortho(minX, maxX, minY, maxY, far, near);

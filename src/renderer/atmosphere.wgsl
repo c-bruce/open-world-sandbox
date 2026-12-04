@@ -1,5 +1,5 @@
 const PI = 3.14159265359;
-// Maps Preetham luminance (kcd/m²) into the same scale as sun intensity; matches atmosphere.ts.
+// Scales Preetham luminance (kcd/m²) to the scale of sun intensity. Must be equal to atmosphere.ts.
 const SKY_SCALE = 0.0045;
 
 struct Perez { a: f32, b: f32, c: f32, d: f32, e: f32 }
@@ -9,12 +9,16 @@ fn perez(cosTheta: f32, gamma: f32, cosGamma: f32, p: Perez) -> f32 {
     * (1.0 + p.c * exp(p.d * gamma) + p.e * cosGamma * cosGamma);
 }
 
-// Preetham is only defined for a sun above the horizon; clamp it and fade through dusk.
+// Preetham is defined only for a sun above the horizon. Clamp the sun and fade the sky through
+// dusk.
 fn skySun() -> vec3f {
   return normalize(vec3f(frame.sunDir.x, max(frame.sunDir.y, 0.02), frame.sunDir.z));
 }
 
-/** Analytic Preetham sky radiance in linear Rec.709; below the horizon sees the horizon. CPU twin in atmosphere.ts. */
+/**
+ * Analytic Preetham sky radiance in linear Rec.709. Directions below the horizon use the horizon.
+ * CPU copy in atmosphere.ts.
+ */
 fn skyRadiance(dirIn: vec3f) -> vec3f {
   let t = frame.turbidity;
   let sun = skySun();

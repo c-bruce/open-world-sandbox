@@ -1,4 +1,6 @@
-/** Thrown when this browser or machine can't run WebGPU; the UI shows the unsupported screen. */
+/**
+ * Thrown if this browser or machine cannot run WebGPU. The UI then shows the unsupported screen.
+ */
 export class WebGpuUnsupportedError extends Error {
   constructor(reason: string) {
     super(reason);
@@ -6,21 +8,21 @@ export class WebGpuUnsupportedError extends Error {
   }
 }
 
-/** Callbacks for errors that happen after startup. */
+/** Callbacks for errors that occur after startup. */
 export interface GpuErrorHandlers {
-  /** Validation or out-of-memory errors not caught by an error scope. */
+  /** Validation or out-of-memory errors that no error scope caught. */
   onUncapturedError(message: string): void;
-  /** The device is gone (not by our `destroy()`); the app must stop. */
+  /** The device is lost, not by our `destroy()`. The app must stop. */
   onDeviceLost(message: string): void;
 }
 
-/** The device and the configured canvas, created once at startup. */
+/** The device and the configured canvas, created one time at startup. */
 export interface GpuContext {
   device: GPUDevice;
   canvasContext: GPUCanvasContext;
-  /** Preferred canvas format; only the tone-map pass renders to it. */
+  /** Preferred canvas format. Only the tone-map pass renders to it. */
   format: GPUTextureFormat;
-  /** Whether `timestamp-query` was enabled, i.e. per-pass GPU timings are available. */
+  /** True if `timestamp-query` is enabled. Then GPU timings for each pass are available. */
   hasTimestampQuery: boolean;
   adapterInfo: GPUAdapterInfo;
 }
@@ -49,6 +51,7 @@ export async function initGpu(
   device.addEventListener('uncapturederror', (event) => {
     handlers.onUncapturedError(event.error.message);
   });
+  // Reason 'destroyed' comes from our own teardown. All other reasons are fatal.
   void device.lost.then((info) => {
     if (info.reason !== 'destroyed') handlers.onDeviceLost(info.message || 'GPU device lost.');
   });

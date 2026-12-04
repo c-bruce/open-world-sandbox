@@ -1,28 +1,21 @@
 # schema/
 
-## Owns
-
-Zod schemas for every tweakable value (app, scene, one per sim), their defaults, parsing and
-JSON Schema export. Schemas are the single source of truth for types, validation, defaults and
-the UI's controls.
-
-## May import
-
-Nothing in `src/` (enforced by depcruise). This is the only layer that imports zod.
+Zod schemas for all values that a person can change (app, scene, one schema for each sim), their
+defaults, parsing and JSON Schema export. The repository rules are in the
+[root CLAUDE.md](../../CLAUDE.md).
 
 ## Rules
 
-- Other layers import only `schema/index.ts`, never `app.ts`, `scene.ts` or `sims/` directly
-  (enforced by depcruise). Export zod-free types and functions from `index.ts`; never zod itself.
-- Every field has a `.default()`, a range where it's numeric, and `.meta({ label, step })`: the UI
-  builds its controls from these. Labels include units, e.g. `'Cell size (m)'`.
-- Nested groups use `.prefault({})` so a partial input still fills in defaults.
-- A new sim's schema goes in `sims/<name>.ts` and is registered in `sims/index.ts`; that adds the
-  `SimId`, and TypeScript then requires a factory in `app/registry.ts`.
-- Constants that other layers need to agree with the schema (e.g. `CAMERA_LIMITS`) live here and
-  the schema is built from them.
+- Other layers import only `schema/index.ts`, not `app.ts`, `scene.ts` or `sims/` (enforced by
+  depcruise). Export types and functions without zod from `index.ts`. Do not export zod.
+- Give each field a `.default()`, a range if it is a number, and `.meta({ label, step })`. The UI
+  creates its controls from these values.
+- Put the units in the label, for example `'Cell size (m)'`.
+- Use `.prefault({})` on nested groups. Thus a partial input gets the defaults.
+- If other layers must agree with the schema on a constant (for example `CAMERA_LIMITS`), put the
+  constant here and create the schema from it.
 
 ## See also
 
 - [ARCHITECTURE.md § State and data flow](../../ARCHITECTURE.md#state-and-data-flow)
-- [README.md § Adding a simulation](../../README.md#adding-a-simulation)
+- [ARCHITECTURE.md § Add a sim](../../ARCHITECTURE.md#add-a-sim)

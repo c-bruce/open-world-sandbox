@@ -4,11 +4,11 @@ export const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
 export const DEPTH_FORMAT: GPUTextureFormat = 'depth32float';
 export const SHADOW_FORMAT: GPUTextureFormat = 'depth32float';
 
-/** Group-0 layouts shared by every feature; layouts only one feature uses live in that feature. */
+/** Group-0 layouts that all features use. */
 export interface Layouts {
   /** Main pass: frame uniforms, shadow map, comparison sampler. */
   frame: GPUBindGroupLayout;
-  /** Shadow pass: frame uniforms only (the shadow map is the render target). */
+  /** Shadow pass: frame uniforms only. The shadow map is the render target. */
   shadowFrame: GPUBindGroupLayout;
 }
 

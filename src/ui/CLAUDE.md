@@ -1,27 +1,22 @@
 # ui/
 
-## Owns
-
-React components: the side panel, schema-driven controls, transport buttons, the performance
-overlay and the fatal screen.
-
-## May import
-
-`engine`, `schema` (enforced by depcruise). Never the GPU or renderer.
+React components: the side panel, the controls from the schema, the transport buttons, the
+performance overlay and the fatal screen. The repository rules are in the
+[root CLAUDE.md](../../CLAUDE.md).
 
 ## Rules
 
-- Read engine state through `useStore` (`useSyncExternalStore`), never by polling or copying.
-- Write through engine methods, after validating with `schema`'s `parse*`; invalid edits are
-  ignored.
-- Controls are generated from the JSON Schema (`SchemaForm`). A new sim or param needs no UI
-  code; don't hand-write controls for one.
-- Keep React out of the frame loop: per-frame visuals (the sparkline) read `frameHistory` from
+- Do not import the GPU or the renderer.
+- Read engine state through `useStore` (`useSyncExternalStore`). Do not poll it or copy it.
+- Write through engine methods. Ignore edits that are not valid.
+- `SchemaForm` creates the controls from the JSON Schema. Do not write controls by hand for a sim
+  or a param.
+- Keep React out of the frame loop. Per-frame visuals (the sparkline) read `frameHistory` from
   their own `requestAnimationFrame`.
 
 ## Pitfalls
 
-- Metrics publish four times a second; don't subscribe anything that needs per-frame data.
+- Metrics publish four times each second. Do not subscribe to them for per-frame data.
 
 ## See also
 

@@ -1,3 +1,4 @@
+// The layout must match writeFrameUniforms in frame.ts. Change them together.
 struct Frame {
   view: mat4x4f,
   proj: mat4x4f,

@@ -17,11 +17,11 @@ import { createLayouts, DEPTH_FORMAT, HDR_FORMAT, type Layouts } from './layouts
 import { createMeshLibrary, destroyMesh } from './meshes';
 import type { MeshLibrary, Renderable, RenderStats } from './types';
 
-/** Everything one frame of rendering depends on. */
+/** All the inputs for one rendered frame. */
 export interface RenderInput {
   scene: SceneParams;
   renderables: readonly Renderable[];
-  /** Simulation time in seconds. */
+  /** Sim time (s). */
   time: number;
 }
 
@@ -31,7 +31,7 @@ interface SizedTargets extends FrameTargets {
   depth: GPUTexture;
 }
 
-/** Owns every render pass: shadow → main HDR (meshes, grid, sky) → tone map. */
+/** Owns all render passes: shadow → main HDR (meshes, grid, sky) → tone map. */
 export class Renderer {
   readonly meshes: MeshLibrary;
   private stats: RenderStats = { drawCalls: 0, triangles: 0 };
@@ -96,7 +96,10 @@ export class Renderer {
     this.resizeFeatures();
   }
 
-  /** Compiles every pipeline in parallel; call `resize` afterwards if the canvas may have changed. */
+  /**
+   * Compiles all pipelines in parallel. If the canvas size can change during this, call `resize`
+   * after it.
+   */
   static async create(
     gpu: GpuContext,
     api: GpuApi,
@@ -124,7 +127,10 @@ export class Renderer {
     );
   }
 
-  /** Recreate the size-dependent targets and everything features derive from them (no-op if unchanged). */
+  /**
+   * Create the size-dependent targets and the feature resources that use them again. No change if
+   * the size is the same.
+   */
   resize(size: CanvasSize): void {
     const current = this.targets.size;
     if (size.width === current.width && size.height === current.height) return;
@@ -250,7 +256,6 @@ export class Renderer {
     };
   }
 
-  /** Calls `resize` on every feature that implements it. */
   private resizeFeatures(): void {
     this.tonemap.resize(this.targets);
   }

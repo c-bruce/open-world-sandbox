@@ -4,13 +4,13 @@ import type { RenderStats } from '../../types';
 import type { FeatureContext, FrameTargets, RenderFeature } from '../feature';
 import tonemapWgsl from './tonemap.wgsl?raw';
 
-/** Final pass: exposure, AgX, sRGB encode from the HDR target to the canvas. */
+/** Last pass: exposure, AgX and sRGB encode from the HDR target to the canvas. */
 export class TonemapFeature implements RenderFeature {
   private readonly device: GPUDevice;
   private readonly frameUniforms: GPUBuffer;
   private readonly pipeline: GPURenderPipeline;
   private readonly layout: GPUBindGroupLayout;
-  /** Reads the HDR target, so it is rebuilt on every `resize`. */
+  /** Reads the HDR target. Thus `resize` creates it again. */
   private bindGroup: GPUBindGroup | null = null;
 
   private constructor(
@@ -73,7 +73,7 @@ export class TonemapFeature implements RenderFeature {
     });
   }
 
-  /** Draws into the tonemap pass, whose colour target is the canvas. */
+  /** Draws into the tonemap pass. The colour target of this pass is the canvas. */
   drawTonemap(pass: GPURenderPassEncoder, stats: RenderStats): void {
     if (!this.bindGroup) throw new Error('TonemapFeature.resize must be called before drawing');
     pass.setPipeline(this.pipeline);
@@ -83,6 +83,6 @@ export class TonemapFeature implements RenderFeature {
     stats.triangles++;
   }
 
-  /** Nothing to free: pipelines, layouts and bind groups have no `destroy` in WebGPU. */
+  /** Empty: this feature has no buffers or textures. */
   destroy(): void {}
 }

@@ -1,14 +1,16 @@
 # Architecture
 
-How the sandbox fits together: the layers, what happens on each frame, how state flows, and the
-contracts a simulation implements. For setup and scripts, see the [README](README.md).
+This document tells how the sandbox works and why. It shows the layers, the steps in one frame,
+the flow of state and the contract that each sim implements. For setup and scripts, see the
+[README](README.md). For the rules, see [CLAUDE.md](CLAUDE.md) and the `CLAUDE.md` file in each
+layer.
 
-This document describes structure and intent. Exact signatures live in the source, with doc
-comments; follow the links rather than copying code here.
+This document gives the structure and the intent. The exact signatures are in the source, with
+doc comments. Follow the links. Do not copy code into this document.
 
-## The big picture
+## Overview
 
-Everything visual is raw WebGPU. A React panel sits on top of a single canvas.
+All visuals use raw WebGPU. A React panel is on top of a single canvas.
 
 ```mermaid
 flowchart LR
@@ -24,29 +26,33 @@ flowchart LR
   Engine -- "step(dt, pass)" --> Sim
   Sim -. "renderables()" .-> Engine
   Engine -- "encode(encoder, scene, renderables)" --> Renderer
-  Sim -. "draws straight from sim buffers" .-> Renderer
+  Sim -. "draws directly from sim buffers" .-> Renderer
   Engine -- "one submit per frame" --> GPU
   Renderer --> GPU
   GPU -- "present" --> Canvas
 ```
 
-Solid arrows are calls; dotted arrows are data the receiver reads.
+A solid arrow is a call. A dotted arrow is data that the receiver reads.
 
-- **Schemas are the source of truth.** Every tweakable value is declared once, in zod, with a
-  default, a range and a label. That one declaration gives TypeScript types, validation, defaults
-  and a JSON Schema that the UI builds its controls from.
-- **The engine owns time.** It runs the frame loop and a fixed-timestep accumulator, owns the
-  current simulation, and exposes state through observable stores.
-- **A simulation owns its GPU state.** It creates storage buffers, records compute dispatches into
-  a pass the engine opens, and describes what to draw as `Renderable`s pointing at those buffers.
-  Simulation state never comes back to the CPU.
-- **The renderer owns every render pass.** Sims never open render passes or touch the canvas.
-- **The UI never sees the GPU.** It reads engine stores and writes through validated engine
-  methods, so React stays out of the frame loop.
+- **The schemas are the source of truth.** Each value that a person can change has one
+  declaration in zod, with a default, a range and a label. From that declaration, the project gets
+  TypeScript types, validation, defaults and a JSON Schema. The UI creates its controls from the
+  JSON Schema.
+- **The engine owns time.** It runs the frame loop and a fixed-timestep accumulator. It owns the
+  current sim and gives its state to other layers through observable stores.
+- **A sim owns its GPU state.** It creates storage buffers and records compute dispatches into a
+  pass that the engine opens. It tells the renderer what to draw with `Renderable`s that point at
+  those buffers. Sim state does not come back to the CPU.
+- **The renderer owns all render passes.** Thus the renderer alone controls the pass order, the
+  targets and the pass timings.
+- **The UI does not see the GPU.** It reads engine stores and writes through validated engine
+  methods. Thus React stays out of the frame loop.
 
 ## Layers
 
-Each folder under `src/` is a layer with a public `index.ts`. An arrow means "may import".
+Each folder under `src/` is a layer with a public `index.ts`. An arrow means "can import". The
+[layer table in CLAUDE.md](CLAUDE.md#layers) gives the owner of each layer and the other import
+rules.
 
 ```mermaid
 flowchart TD
@@ -59,26 +65,10 @@ flowchart TD
   ui & sims & engine & renderer & physics & gpu & assets --> schema
 ```
 
-| Layer      | Owns                                                                                  |
-| ---------- | ------------------------------------------------------------------------------------- |
-| `schema`   | Zod schemas, defaults, parsing, JSON Schema export. The only place zod is imported.   |
-| `gpu`      | Device setup, canvas sizing, labelled resource creation, memory tracking, GPU timings |
-| `renderer` | Every render pass, meshes, camera maths, sky, lighting and shadow shaders             |
-| `physics`  | Reusable solvers (empty for now)                                                      |
-| `assets`   | Asset loading (empty for now)                                                         |
-| `engine`   | Frame loop, timestep, sim lifecycle, orbit controls, stores, metrics                  |
-| `sims`     | One folder per simulation                                                             |
-| `ui`       | React components                                                                      |
-| `app`      | Composition root: startup, sim registry, URL routing. Nothing imports it.             |
+[`.dependency-cruiser.cjs`](.dependency-cruiser.cjs) enforces these rules in `npm run check`. A
+fixed set of layers with one entry point each keeps a change local to its layer.
 
-[`.dependency-cruiser.cjs`](.dependency-cruiser.cjs) enforces these rules in `npm run check`.
-Beyond the layer arrows it also enforces:
-
-- cross-layer imports go through a layer's `index.ts` (or `sims/<name>/index.ts`)
-- zod only in `schema/`; React only in `ui/` and `app/`
-- no sim imports another sim; nothing imports `app/`; no cycles
-
-To draw the actual import graph between layers:
+To draw the real import graph between the layers, run this command:
 
 ```sh
 npx depcruise src --include-only '^src' --collapse '^src/[^/]+/' --output-type mermaid
@@ -86,8 +76,8 @@ npx depcruise src --include-only '^src' --collapse '^src/[^/]+/' --output-type m
 
 ## Startup
 
-[`src/app/main.tsx`](src/app/main.tsx) creates the canvas before the GPU is ready, so React can
-mount it straight away.
+[`src/app/main.tsx`](src/app/main.tsx) creates the canvas before the GPU is ready. Thus React can
+mount the canvas immediately.
 
 ```mermaid
 sequenceDiagram
@@ -109,13 +99,14 @@ sequenceDiagram
   Main->>UI: render App (engine)
 ```
 
-If anything before the last step throws, the app shows a fatal screen instead. A lost device does
-the same later on. The first frames can run before the sim has loaded; they draw only sky and grid.
+If a step before the last step fails, the app shows a fatal screen. A lost device later also
+shows the fatal screen. The first frames can start before the sim loads. These frames draw only
+the sky and the grid.
 
 ## One frame
 
-`Engine.frame()` in [`src/engine/engine.ts`](src/engine/engine.ts) records everything into one
-command encoder and submits once.
+`Engine.frame()` in [`src/engine/engine.ts`](src/engine/engine.ts) records all GPU work into one
+command encoder and submits it one time.
 
 ```mermaid
 flowchart LR
@@ -131,25 +122,25 @@ flowchart LR
     M --> T["render: tonemap → canvas"]
   end
   C --> S
-  T --> D["submit · profiler.afterSubmit<br/>metrics (published every 250 ms)"]
+  T --> D["submit · profiler.afterSubmit<br/>metrics (published at a fixed rate)"]
 ```
 
-The engine opens the `sim` compute pass whenever a sim is loaded, even when no steps are due, so
-the pass timing in the overlay stays continuous. Each pass gets a timestamp pair from
-[`GpuProfiler`](src/gpu/profiler.ts). Timings are read back through a ring of buffers so a frame
-never waits, which means they lag by a frame or two.
+When a sim is loaded, the engine opens the `sim` compute pass in each frame, also when no steps
+are necessary. Thus the pass timing in the overlay has no gaps. [`GpuProfiler`](src/gpu/profiler.ts)
+gives each pass a timestamp pair.
 
 ### Timestep
 
-[`FixedTimestep`](src/engine/timestep.ts) decouples simulation speed from frame rate:
+[`FixedTimestep`](src/engine/timestep.ts) makes the sim speed independent of the frame rate:
 
-1. Real frame time, clamped to 0.25 s, is multiplied by `timeScale` and added to an accumulator.
-2. Whole `fixedTimestep`s (default 1/60 s) are drained from it, at most 8 per frame. Any backlog
-   beyond that is dropped.
-3. Each fixed step is split into `substeps` (default 4), so `sim.step(fixedTimestep / substeps)`
-   is called `fixedSteps × substeps` times.
+1. The engine limits the real frame time to 0.25 s, multiplies it by `timeScale` and adds it to
+   an accumulator.
+2. The engine removes whole `fixedTimestep`s (default 1/60 s) from the accumulator, a maximum of 8
+   in each frame. It discards the time that remains above that limit.
+3. The engine divides each fixed step into `substeps` (default 4). Thus it calls
+   `sim.step(fixedTimestep / substeps)` `fixedSteps × substeps` times.
 
-With uneven frames, the number of steps varies but simulated time stays correct:
+If the frame times are not equal, the number of steps changes, but the sim time stays correct:
 
 | Frame | Real time | Accumulator after | Fixed steps | `sim.step` calls |
 | ----- | --------- | ----------------- | ----------- | ---------------- |
@@ -157,13 +148,14 @@ With uneven frames, the number of steps varies but simulated time stays correct:
 | 2     | 19 ms     | 1.7 ms            | 2           | 8                |
 | 3     | 15 ms     | 0 ms              | 1           | 4                |
 
-When paused, no steps run and the accumulator is cleared. The exception is `stepOnce()`, which
-runs exactly one fixed step on the next frame.
+When the sim is paused, no steps occur and the engine clears the accumulator. The exception is
+`stepOnce()`, which runs one fixed step in the next frame.
 
 ## State and data flow
 
-All tweakable state is one immutable object, `ParamsState = { app, scene, sim }`, held in
-`engine.params`. Writers replace it; the engine and React both detect changes by reference.
+All the state that a person can change is one immutable object, `ParamsState = { app, scene, sim }`,
+in `engine.params`. A writer replaces the object. The engine and React find changes by
+reference, which is fast and needs no deep comparison.
 
 ```mermaid
 flowchart LR
@@ -176,39 +168,36 @@ flowchart LR
   Store --> Frame["next frame:<br/>sim.setParams · timestep · renderer"]
 ```
 
-- Engine methods take values that are already valid. Callers parse first, using the `parse*`
-  helpers from `schema/`.
+- The callers validate the values, and the engine methods trust them. Thus the validation occurs
+  in one location, at the boundary.
 - `engine.status` holds `{ id, loading, error }` for the current sim load.
-- `engine.metrics` is aggregated over a 2 s window and published every 250 ms, so the overlay
-  re-renders about four times a second, not every frame.
-- `engine.frameHistory` is a plain ring buffer, not a store. The sparkline reads it from its own
-  `requestAnimationFrame`, without going through React.
-- The URL (`#/<simId>?perf=1&p=<base64url JSON>`, see [`routing.ts`](src/app/routing.ts)) holds
-  only the sim id, the overlay flag and sim params that differ from their defaults. Scene and
-  camera are not in the URL.
+- `engine.metrics` publishes at a low fixed rate. Thus the overlay renders again approximately four
+  times each second, not in each frame.
+- The sparkline reads `engine.frameHistory` from its own `requestAnimationFrame`, not through
+  React.
+- The URL holds only the sim. See [`routing.ts`](src/app/routing.ts) for the format. The scene and
+  the camera are not in the URL, so a shared link shows the same sim with the default view.
 
-## Simulations
+## Sims
 
 ### The contract
 
-[`Simulation<P>`](src/engine/simulation.ts) is the interface every sim implements. It receives a
-[`SimContext`](src/engine/simulation.ts) holding the device, the tracked
+[`Simulation<P>`](src/engine/simulation.ts) is the interface that each sim implements. The sim
+gets a [`SimContext`](src/engine/simulation.ts) with the device, the tracked
 [`GpuApi`](src/gpu/api.ts) and the shared meshes.
 
-| Method              | When the engine calls it                                                               |
-| ------------------- | -------------------------------------------------------------------------------------- |
-| `init(ctx, params)` | Once per load. Create buffers and pipelines and set the initial state.                 |
-| `setParams(params)` | At the start of the frame after params change. Live update, no reset.                  |
-| `reset()`           | On the reset button. Back to the initial state for the current params.                 |
-| `step(dt, pass)`    | Once per substep, inside the engine's open `sim` compute pass.                         |
-| `renderables()`     | Every frame, after stepping.                                                           |
-| `sceneOverrides()`  | Optional. Once after `init`, merged over the scene defaults (for example, the camera). |
-| `dispose()`         | On unload. Destroy everything created in `init`.                                       |
+| Method              | When the engine calls it                                                         |
+| ------------------- | -------------------------------------------------------------------------------- |
+| `init(ctx, params)` | One time for each load                                                           |
+| `setParams(params)` | At the start of the frame after the params change                                |
+| `reset()`           | When a person pushes the reset button                                            |
+| `step(dt, pass)`    | One time for each substep, in the open `sim` compute pass of the engine          |
+| `renderables()`     | In each frame, after the steps                                                   |
+| `sceneOverrides()`  | Optional. One time after `init`. The engine merges the result over the defaults. |
+| `dispose()`         | When the sim unloads                                                             |
 
-`step` must only record dispatches into the pass it is given: set pipelines and bind groups,
-dispatch workgroups. It must not end the pass or submit. Uniforms written with
-`queue.writeBuffer` land before the whole submit, so every substep in a frame sees the same
-uniform values.
+The engine owns the command encoder and the submit. Thus all the work of one frame, sim and
+render, goes to the GPU in one submit.
 
 ### Lifecycle
 
@@ -223,28 +212,25 @@ stateDiagram-v2
   Error --> Loading: setSim, setApp with a new sim, reloadSim
 ```
 
-A load token makes overlapping loads safe: only the most recent load can become the running sim.
-Loading a sim also resets the scene to its defaults plus that sim's overrides, so sun and sky edits
-don't survive a sim switch.
+A load token makes loads that overlap safe: only the most recent load can become the running sim.
+A sim load also resets the scene to its defaults plus the overrides of that sim. Thus changes to
+the sun and the sky do not stay after a change of sim.
 
-### What a sim gives the renderer
+### Renderables
 
-A [`Renderable`](src/renderer/types.ts) says _what_ to draw: a mesh, a lit material, where
-instance transforms come from, and whether it casts and receives shadows. The renderer decides
-how, and in which passes.
+A [`Renderable`](src/renderer/types.ts) tells _what_ to draw: a mesh, a lit material, the source
+of the instance transforms, and the shadow flags. The renderer decides _how_ to draw it, and in
+which passes.
 
-- **`static` instances** are CPU matrices, uploaded once.
-- **`storage` instances** point at a sim-owned buffer laid out as `array<vec4f>` (xyz centre,
-  w scale). The vertex shader reads it directly, which is how simulation output is drawn with no
-  copy. These also need conservative world `bounds`, which the shadow map is fitted to.
-
-The renderer caches GPU resources per `Renderable` object and frees an entry once it stops
-appearing in the list. Return the same objects every frame; mutating them in place is fine.
+- **`static` instances** are CPU matrices. The renderer uploads them one time.
+- **`storage` instances** point at a buffer that the sim owns. The vertex shader reads this buffer
+  directly. Thus the renderer draws the sim output with no copy. The shadow map fits around the
+  world `bounds` of these instances.
 
 ### Worked example: `bouncing-ball`
 
-[`src/sims/bouncing-ball/`](src/sims/bouncing-ball/) drops a single ball that bounces to rest, and uses every part of the
-contract.
+[`src/sims/bouncing-ball/`](src/sims/bouncing-ball/) drops one ball that bounces until it stops.
+It uses all parts of the contract.
 
 ```mermaid
 flowchart LR
@@ -268,20 +254,35 @@ flowchart LR
 ```
 
 - The `step` kernel uses semi-implicit Euler with exact linear drag. Below a rest threshold, an
-  impact stops the ball instead of bouncing it, so a resting ball doesn't jitter.
-- `setParams` also submits a small `project` dispatch, which re-applies the radius and ground
-  constraint so edits show while paused. This is the one place a sim submits its own work.
-- One `Renderable` is created in `init` and kept for the sim's lifetime; `setParams` updates its
-  `bounds` in place.
+  impact stops the ball. Thus a ball at rest does not jitter.
+- `setParams` also submits a small `project` dispatch. This dispatch applies the radius and the
+  ground constraint again, so that edits show while the sim is paused. This is the only location
+  where a sim submits its own work.
+- `init` creates one `Renderable` for the life of the sim. `setParams` updates its `bounds` in
+  place.
 
-To add a simulation, follow the steps in the
-[README](README.md#adding-a-simulation). A new sim gets the controls panel, URL routing and
-metrics without any UI code.
+### Add a sim
+
+Do these steps in this sequence. A new sim gets the control panel, URL routing and metrics with
+no UI code.
+
+1. **Schema:** add `src/schema/sims/<name>.ts`. Follow the field rules in
+   [`src/schema/CLAUDE.md`](src/schema/CLAUDE.md). Register the schema in
+   `src/schema/sims/index.ts`. This adds the `SimId`.
+2. **Sim:** add `src/sims/<name>/`, with a class that implements `Simulation` from `src/engine`.
+   Follow the rules in [`src/sims/CLAUDE.md`](src/sims/CLAUDE.md) and
+   [CLAUDE.md § Rules](CLAUDE.md#rules). Export a factory from `src/sims/<name>/index.ts`.
+3. **Registry:** add one line to `src/app/registry.ts`. TypeScript shows an error until you add
+   it.
+4. **New visuals:** if the sim needs a new kind of visual (water, particles, debug lines), first
+   add a feature or a material to `src/renderer/` ([rule 1](CLAUDE.md#rules)).
+5. **Tests:** add unit tests for the CPU-side maths, for example the bounds, in
+   `src/sims/<name>/<name>.test.ts`.
 
 ## Renderer
 
-[`Renderer`](src/renderer/renderer.ts) owns all render passes. What gets drawn into them comes
-from features under [`src/renderer/features/`](src/renderer/features/).
+The [`Renderer`](src/renderer/renderer.ts) owns all render passes. The features under
+[`src/renderer/features/`](src/renderer/features/) record the draws into these passes.
 
 ```mermaid
 flowchart LR
@@ -297,74 +298,73 @@ flowchart LR
 
 ### Features
 
-A feature owns the pipelines and GPU resources for one kind of visual, and records draws into
-passes the renderer opens. Shadow, mesh, grid, sky and tonemap are features. The exact types are in
-[`feature.ts`](src/renderer/features/feature.ts).
+A feature owns the pipelines and the GPU resources for one kind of visual. Shadow, mesh, grid,
+sky and tone map are features. The types are in
+[`feature.ts`](src/renderer/features/feature.ts). The rules for a feature are in
+[`src/renderer/CLAUDE.md`](src/renderer/CLAUDE.md).
 
-- **Shape:** each feature is a class that implements `RenderFeature`, with a private constructor
-  and a `static create(ctx)` that returns a promise. Every feature gets the same `FeatureContext`
-  (`GpuApi`, shared layouts, canvas format, frame uniform buffer), so the renderer creates them
-  all in one `Promise.all`.
-- **The renderer opens every pass.** Features never begin or end a pass. They record into the pass
-  they are given, through a method named after it: `drawShadow`, `drawMain`, `drawTonemap`. Each
-  takes `RenderStats` last and counts its own draws. A feature that owns a render target, like the
-  shadow map, exposes its view and the renderer attaches it.
-- **Layouts:** the group-0 layouts shared by several features live in
-  [`layouts.ts`](src/renderer/layouts.ts). A layout that only one feature uses, such as the mesh's
-  per-renderable group 1, lives in that feature.
+- **Async creation:** pipeline compilation is async, and a constructor cannot be async. Thus each
+  feature has a `static create(ctx)` that returns a promise. All features get the same
+  `FeatureContext`, so the renderer creates them in parallel in one `Promise.all`.
+- **Passes:** the renderer opens all passes. Thus the pass order, the attachments and the
+  timestamps are in one location. A feature that owns a render target, for example the shadow
+  map, gives its view to the renderer.
 - **No framework:** the renderer calls each feature by name, in a fixed order. There is no feature
-  list or frame graph. Adding a feature means creating it in `Renderer.create` and calling it from
-  `resize`, `encode` and `destroy`.
+  list and no frame graph. With a small number of features, the explicit order is easier to read.
 
-| Method                      | When the renderer calls it                                                                                                                                                                                                |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `create(ctx)`               | Once, at startup. Compile pipelines and create fixed-size resources.                                                                                                                                                      |
-| `resize(targets)`           | Optional. Once after `create`, then whenever the canvas size changes. The renderer owns the HDR and depth targets; rebuild anything derived from them here.                                                               |
-| `prepare(...)`              | Optional, with a signature specific to the feature. Every frame, before frame uniforms are written and before any pass opens. It may return data other features need: the mesh returns shadow-caster bounds, for example. |
-| `drawShadow`, `drawMain`, … | Every frame, inside the pass the method is named after.                                                                                                                                                                   |
-| `destroy()`                 | At teardown. Destroy every buffer and texture the feature created, through `GpuApi`. Empty when there is nothing to free: pipelines, layouts, samplers and bind groups have no `destroy`.                                 |
+| Method                      | When the renderer calls it                                                                                                             |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `create(ctx)`               | One time, at startup                                                                                                                   |
+| `resize(targets)`           | Optional. One time after `create`, then each time the canvas size changes                                                              |
+| `prepare(...)`              | Optional. In each frame, before the renderer writes the frame uniforms and before a pass opens. It can return data for other features. |
+| `drawShadow`, `drawMain`, … | In each frame, in the pass that gives the method its name                                                                              |
+| `destroy()`                 | At shutdown                                                                                                                            |
 
-### Conventions
+### Conventions: reasons
 
-- SI units. Right-handed, y up; the ground is the y = 0 plane. Orbit yaw 0 looks along −z. Sun
-  azimuth is measured clockwise from −z towards +x.
-- **Reversed-Z with an infinite far plane.** Depth is cleared to 0 and the depth test is
-  `greater`. This keeps far-away grid lines from z-fighting. The shadow map uses the same
-  convention.
-- **Linear HDR throughout.** Lighting is computed in linear `rgba16float`. Exposure, AgX tone
-  mapping and sRGB encoding happen once, in the tone-map pass.
+The conventions are in [CLAUDE.md § Conventions](CLAUDE.md#conventions).
 
-### How a frame is lit
+- **Reversed-Z:** far grid lines do not have z-fighting. The shadow map uses the same convention.
+- **Linear HDR:** lighting is correct only in linear space. A single tone-map pass applies
+  exposure, AgX and sRGB one time.
 
-- **Sky:** the analytic Preetham model ([`atmosphere.wgsl`](src/renderer/atmosphere.wgsl)). It's
-  drawn last, only where nothing else wrote depth.
+### Lighting
+
+- **Sky:** the analytic Preetham model ([`atmosphere.wgsl`](src/renderer/atmosphere.wgsl)). The
+  renderer draws it last, only where no other draw wrote depth.
 - **Sun and ambient:** a CPU copy of the sky model ([`atmosphere.ts`](src/renderer/atmosphere.ts))
-  runs once per frame. It computes sun transmittance and a cosine-weighted sky ambient, which go
-  into the frame uniforms. `SKY_SCALE` must match in both files.
-- **Shadows:** a single directional shadow map. Its light projection is fitted around the union of
-  caster bounds plus a minimum area around the origin. Lookups use a 16-tap Poisson PCF filter.
-- **Grid:** a fullscreen ray-cast onto y = 0. It writes real depth and receives shadows.
+  runs one time in each frame. It calculates the sun transmittance and a cosine-weighted sky
+  ambient for the frame uniforms.
+- **Shadows:** one directional shadow map. Its light projection fits around the union of the
+  caster bounds, plus a minimum area around the origin. A 16-tap Poisson PCF filter smooths the
+  edges.
+- **Grid:** a fullscreen ray cast onto y = 0. It writes real depth and receives shadows.
 
 ### Shared GPU interfaces
 
-- **Frame uniforms:** one buffer bound at `@group(0) @binding(0)` in every pipeline. The `Frame`
-  struct in [`frame.wgsl`](src/renderer/frame.wgsl) and
-  [`writeFrameUniforms`](src/renderer/frame.ts) must agree on the layout. Change them together.
-- **Bind groups:** group 0 is per-frame (uniforms, plus the shadow map and sampler in the main
-  pass); its layouts are in [`layouts.ts`](src/renderer/layouts.ts). Group 1 and above belong to
-  the feature. For meshes, group 1 is per-renderable (instance buffer and material).
-- **Shader composition:** WGSL is imported as a string with `?raw`. Shared chunks (frame,
-  atmosphere, lighting, fullscreen) are concatenated in front of a feature's shader by
-  [`shader-chunks.ts`](src/renderer/shader-chunks.ts); there is no include preprocessor.
+- **Frame uniforms:** one buffer at `@group(0) @binding(0)` in all pipelines. Its layout is the
+  `Frame` struct in [`frame.wgsl`](src/renderer/frame.wgsl).
+- **Bind groups:** group 0 is for each frame (uniforms, plus the shadow map and the sampler in the
+  main pass). Group 1 and higher belong to the feature. For meshes, group 1 is for each
+  renderable (instance buffer and material).
+- **Shader composition:** WGSL has no include preprocessor.
+  [`shader-chunks.ts`](src/renderer/shader-chunks.ts) adds the shared chunks (frame, atmosphere,
+  lighting, fullscreen) in front of the shader of a feature.
 
-## Rules to keep
+## Rules
 
-1. Sims never open render passes. New kinds of visuals (particles, water, debug lines) start as a
-   renderer feature and a new `Renderable` variant.
-2. Every GPU buffer and texture has a label and is created _and destroyed_ through `GpuApi`. The
-   overlay's memory figure, and leak checks across sim reloads, depend on it.
-3. `Renderable`s are stable objects; object identity is the renderer's cache key.
-4. `storage` instance bounds are conservative but tight. Bounds that are too small clip shadows;
-   bounds that are too large waste shadow-map resolution.
-5. Params are immutable snapshots: replace them, never mutate them.
-6. Validate untrusted input (UI edits, URL) with `parse*` before it reaches the engine.
+This section gives the reason for each rule in [CLAUDE.md § Rules](CLAUDE.md#rules).
+
+1. **Sims and render passes:** the renderer controls the pass order, the shadow map and the HDR
+   target. A pass that a sim opens does not get shadows, tone mapping or pass timings.
+2. **Labels and `GpuApi`:** the memory value in the overlay, and the leak checks across sim
+   reloads, use the tracked resources.
+3. **Stable `Renderable`s:** the renderer caches GPU resources for each `Renderable` object. It
+   destroys an entry when the object is not in the list. A new object in each frame causes new
+   GPU resources in each frame.
+4. **Tight `storage` bounds:** bounds that are too small cut shadows. Bounds that are too large
+   decrease the shadow-map resolution.
+5. **Immutable params:** the engine and React find changes by reference. A mutation does not
+   change the reference, so nothing updates.
+6. **Validation with `parse*`:** the engine methods trust their input. Thus validation occurs one
+   time, at the boundary.
