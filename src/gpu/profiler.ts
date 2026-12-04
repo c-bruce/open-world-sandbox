@@ -20,7 +20,8 @@ export function timestampsToMs(times: BigUint64Array, labels: readonly string[])
 
 /**
  * Per-pass GPU timing via timestamp queries. Results are read back through a ring
- * of mappable buffers, so a frame never waits on a previous frame's readback.
+ * of mappable buffers, so a frame never waits on a previous frame's readback. Thus the
+ * timings are one or two frames late.
  */
 export class GpuProfiler {
   private readonly querySet: GPUQuerySet | null = null;

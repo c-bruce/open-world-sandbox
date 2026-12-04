@@ -60,7 +60,7 @@ export function slowestMean(sorted: readonly number[], fraction: number): number
   return slowest.reduce((sum, v) => sum + v, 0) / slowest.length;
 }
 
-/** Ring of recent frame times for the sparkline; read without copying. */
+/** Ring of recent frame times for the sparkline. It is not a store: read it without a copy. */
 export class FrameHistory {
   readonly values = new Float32Array(FRAME_HISTORY_LENGTH);
   /** Index of the next write; the oldest sample sits here once full. */

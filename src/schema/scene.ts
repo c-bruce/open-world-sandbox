@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const sun = z.object({
+  /** Clockwise from −z towards +x (°). */
   azimuth: z.number().min(0).max(360).default(300).meta({ label: 'Sun azimuth (°)', step: 1 }),
   elevation: z.number().min(-5).max(90).default(10).meta({ label: 'Sun elevation (°)', step: 0.5 }),
   intensity: z.number().min(0).max(20).default(4).meta({ label: 'Sun intensity', step: 0.1 }),
@@ -41,6 +42,7 @@ const camera = z.object({
     .max(CAMERA_LIMITS.distance[1])
     .default(12)
     .meta({ label: 'Distance (m)', step: 0.5 }),
+  /** 0 looks along −z (°). */
   yaw: z.number().min(-180).max(180).default(35).meta({ label: 'Yaw (°)', step: 1 }),
   pitch: z
     .number()

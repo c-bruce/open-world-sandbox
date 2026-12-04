@@ -25,7 +25,10 @@ export interface Simulation<P> {
   setParams(params: P): void;
   /** Restore the initial state from the current params. */
   reset(): void;
-  /** Called once per fixed substep inside the engine's `sim` compute pass. */
+  /**
+   * Called once per fixed substep inside the engine's `sim` compute pass. Only record dispatches
+   * into `pass`. Do not end the pass and do not submit.
+   */
   step(dt: number, pass: GPUComputePassEncoder): void;
   /** Return stable objects; the renderer caches GPU resources per renderable. */
   renderables(): readonly Renderable[];

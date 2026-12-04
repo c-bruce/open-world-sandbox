@@ -49,6 +49,7 @@ export async function initGpu(
   device.addEventListener('uncapturederror', (event) => {
     handlers.onUncapturedError(event.error.message);
   });
+  // Reason 'destroyed' comes from our own teardown. All other reasons are fatal.
   void device.lost.then((info) => {
     if (info.reason !== 'destroyed') handlers.onDeviceLost(info.message || 'GPU device lost.');
   });

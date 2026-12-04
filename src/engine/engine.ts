@@ -49,6 +49,7 @@ export interface EngineOptions {
 /** Frame loop, timestep, sim lifecycle and the stores the UI reads. */
 export class Engine {
   readonly params: Store<ParamsState>;
+  /** Aggregated over `METRICS_WINDOW_SECONDS` and published every `METRICS_PUBLISH_MS`. */
   readonly metrics: Store<MetricsSnapshot>;
   readonly status: Store<SimStatus>;
   readonly frameHistory = new FrameHistory();

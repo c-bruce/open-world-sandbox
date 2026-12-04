@@ -1,10 +1,9 @@
 # assets/
 
-## Owns
+Asset loading (empty at this time). The repository rules are in the
+[root CLAUDE.md](../../CLAUDE.md).
 
-Asset loading (empty for now).
+## Rules
 
-## May import
-
-`schema` (enforced by depcruise). Not `gpu`: loaders return CPU-side data, and the consumer
-uploads it through `GpuApi`.
+- Do not import `gpu`. A loader returns CPU-side data, and the consumer uploads it through
+  `GpuApi`.
