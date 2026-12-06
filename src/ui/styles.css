@@ -385,6 +385,7 @@ select {
 }
 
 .perf-table .perf-caption {
+  padding-top: 2px;
   text-align: left;
 }
 

@@ -115,6 +115,14 @@ describe('timestampsToMs', () => {
     });
   });
 
+  it('does not let a bad pair move the previous end back', () => {
+    const { passes, totalMs } = timestampsToMs(ns(1, 3, 4, 2, 2.5, 5), ['a', 'b', 'c']);
+    expect(passes.a).toBeCloseTo(2);
+    expect(passes.b).toBe(0);
+    expect(passes.c).toBeCloseTo(2);
+    expect(totalMs).toBeCloseTo(4);
+  });
+
   it('gives a zero total when there are no passes', () => {
     expect(timestampsToMs(new BigUint64Array(), [])).toEqual({ passes: {}, totalMs: 0 });
   });

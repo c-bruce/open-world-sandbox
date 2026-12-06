@@ -25,8 +25,7 @@ const nsToMs = (begin: bigint, end: bigint): number =>
  * Converts begin and end timestamp pairs (ns), in record order, to `GpuTimings`.
  *
  * On a tile-based GPU, a pass can begin before the previous pass ends, and then wait for it.
- * Thus each pass counts from the later of its begin and the end of the previous pass. This
- * assumes that the passes run in record order.
+ * Thus each pass counts from the later of its begin and the end of the previous pass.
  */
 export function timestampsToMs(times: BigUint64Array, labels: readonly string[]): GpuTimings {
   const passes: Record<string, number> = {};
@@ -38,7 +37,8 @@ export function timestampsToMs(times: BigUint64Array, labels: readonly string[])
     const ms = nsToMs(begin > previousEnd ? begin : previousEnd, end);
     passes[label] = ms;
     totalMs += ms;
-    previousEnd = end;
+    // A bad pair (end before begin) must not move the reference back and add time to the next pass.
+    if (end > previousEnd) previousEnd = end;
   });
   return { passes, totalMs };
 }
@@ -46,7 +46,8 @@ export function timestampsToMs(times: BigUint64Array, labels: readonly string[])
 /**
  * GPU timing for each pass with timestamp queries. A ring of mappable buffers holds the
  * results, so a frame never waits for the readback of an earlier frame. Thus the timings are
- * one or two frames late. `timestampsToMs` gives the rule for each pass and for the total.
+ * one or two frames late. The timings assume that the passes run in record order. Revisit this
+ * for async compute or more than one queue. `timestampsToMs` gives the rule for each pass.
  */
 export class GpuProfiler {
   private readonly querySet: GPUQuerySet | null = null;
