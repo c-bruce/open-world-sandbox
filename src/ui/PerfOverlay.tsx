@@ -10,7 +10,7 @@ const TIMING_NOTE =
 
 export function PerfOverlay({ engine }: { engine: Engine }) {
   const m = useStore(engine.metrics);
-  const gpuTotal = m.gpuMs ? Object.values(m.gpuMs).reduce((sum, v) => sum + v, 0) : 0;
+  const { gpu } = m;
 
   return (
     <div className="perf" role="status" aria-label="Performance">
@@ -41,18 +41,18 @@ export function PerfOverlay({ engine }: { engine: Engine }) {
             <td>{m.substeps}</td>
           </tr>
         </tbody>
-        <tbody title={m.gpuMs ? TIMING_NOTE : `timestamp-query is not supported. ${TIMING_NOTE}`}>
-          {m.gpuMs ? (
+        <tbody title={gpu ? TIMING_NOTE : `timestamp-query is not supported. ${TIMING_NOTE}`}>
+          {gpu ? (
             <>
               {PASSES.map((pass) => (
                 <tr key={pass}>
                   <th>GPU {pass}</th>
-                  <td>{m.gpuMs?.[pass] === undefined ? '–' : `${m.gpuMs[pass].toFixed(2)} ms`}</td>
+                  <td>{pass in gpu.passes ? `${gpu.passes[pass].toFixed(2)} ms` : '–'}</td>
                 </tr>
               ))}
               <tr className="perf-total">
                 <th>GPU total</th>
-                <td>{gpuTotal.toFixed(2)} ms</td>
+                <td>{gpu.totalMs.toFixed(2)} ms</td>
               </tr>
             </>
           ) : (

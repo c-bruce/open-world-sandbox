@@ -71,12 +71,51 @@ describe('SlotRing', () => {
 });
 
 describe('timestampsToMs', () => {
-  it('converts begin/end pairs to milliseconds per label', () => {
-    const times = new BigUint64Array([1_000_000n, 3_500_000n, 4_000_000n, 4_250_000n]);
-    expect(timestampsToMs(times, ['sim', 'main'])).toEqual({ sim: 2.5, main: 0.25 });
+  /** Begin and end pairs in ms, converted to ns. */
+  const ns = (...ms: number[]) => new BigUint64Array(ms.map((v) => BigInt(Math.round(v * 1e6))));
+
+  it('counts overlapping passes from the end of the previous pass', () => {
+    // One frame from an Apple GPU, as measured in issue #6.
+    const { passes, totalMs } = timestampsToMs(ns(0.16, 0.7, 0.16, 4.11, 0.23, 4.82), [
+      'shadow',
+      'main',
+      'tonemap',
+    ]);
+    expect(passes.shadow).toBeCloseTo(0.54);
+    expect(passes.main).toBeCloseTo(3.41);
+    expect(passes.tonemap).toBeCloseTo(0.71);
+    expect(totalMs).toBeCloseTo(4.66);
+    expect(Object.values(passes).reduce((sum, v) => sum + v, 0)).toBeCloseTo(totalMs);
+  });
+
+  it('gives the raw end minus begin for back-to-back passes', () => {
+    const { passes, totalMs } = timestampsToMs(ns(1, 3.5, 3.5, 4.25), ['sim', 'main']);
+    expect(passes.sim).toBeCloseTo(2.5);
+    expect(passes.main).toBeCloseTo(0.75);
+    expect(totalMs).toBeCloseTo(3.25);
+  });
+
+  it('counts a gap between passes in the total but not in a pass', () => {
+    const { passes, totalMs } = timestampsToMs(ns(1, 2, 3, 4), ['a', 'b']);
+    expect(passes.a).toBeCloseTo(1);
+    expect(passes.b).toBeCloseTo(1);
+    expect(totalMs).toBeCloseTo(3);
+  });
+
+  it('gives the total of a single pass as its own time', () => {
+    const { passes, totalMs } = timestampsToMs(ns(2, 2.5), ['main']);
+    expect(passes.main).toBeCloseTo(0.5);
+    expect(totalMs).toBeCloseTo(0.5);
   });
 
   it('clamps out-of-order timestamps to zero', () => {
-    expect(timestampsToMs(new BigUint64Array([5n, 1n]), ['x'])).toEqual({ x: 0 });
+    expect(timestampsToMs(new BigUint64Array([5n, 1n]), ['x'])).toEqual({
+      passes: { x: 0 },
+      totalMs: 0,
+    });
+  });
+
+  it('gives a zero total when there are no passes', () => {
+    expect(timestampsToMs(new BigUint64Array(), [])).toEqual({ passes: {}, totalMs: 0 });
   });
 });

@@ -68,7 +68,7 @@ describe('metrics', () => {
 
   it('aggregates a rolling window', () => {
     const agg = new MetricsAggregator();
-    const extra = { gpuMs: null, gpuMemoryBytes: 0, canvas: { width: 1, height: 1, dpr: 1 } };
+    const extra = { gpu: null, gpuMemoryBytes: 0, canvas: { width: 1, height: 1, dpr: 1 } };
     for (let i = 0; i < 300; i++) {
       agg.record({ time: i * 10, frameMs: 10, cpuMs: 1, substeps: 4, drawCalls: 5, triangles: 27 });
     }
