@@ -384,6 +384,10 @@ select {
   font-weight: 600;
 }
 
+.perf-table .perf-caption {
+  text-align: left;
+}
+
 .perf-muted {
   color: var(--text-muted);
 }

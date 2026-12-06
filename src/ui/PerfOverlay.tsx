@@ -4,6 +4,10 @@ import { formatBytes, formatCount } from './format';
 import { useStore } from './hooks';
 
 const PASSES = ['sim', 'shadow', 'main', 'tonemap'] as const;
+const GPU_RULE =
+  'Each pass counts from when the previous pass ended, so overlap on tile-based GPUs is not ' +
+  'counted twice. Total is first pass start to last pass end. Idle gaps count only in the total, ' +
+  'so the passes can add up to less than the total.';
 const TIMING_NOTE =
   'Browsers may coarsen GPU timestamps unless WebGPU developer features are enabled ' +
   '(chrome://flags/#enable-webgpu-developer-features).';
@@ -41,7 +45,11 @@ export function PerfOverlay({ engine }: { engine: Engine }) {
             <td>{m.substeps}</td>
           </tr>
         </tbody>
-        <tbody title={gpu ? TIMING_NOTE : `timestamp-query is not supported. ${TIMING_NOTE}`}>
+        <tbody
+          title={
+            gpu ? `${GPU_RULE} ${TIMING_NOTE}` : `timestamp-query is not supported. ${TIMING_NOTE}`
+          }
+        >
           {gpu ? (
             <>
               {PASSES.map((pass) => (
@@ -53,6 +61,11 @@ export function PerfOverlay({ engine }: { engine: Engine }) {
               <tr className="perf-total">
                 <th>GPU total</th>
                 <td>{gpu.totalMs.toFixed(2)} ms</td>
+              </tr>
+              <tr>
+                <td colSpan={2} className="perf-caption">
+                  pass ends minus previous end
+                </td>
               </tr>
             </>
           ) : (
