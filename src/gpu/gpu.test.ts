@@ -95,11 +95,11 @@ describe('timestampsToMs', () => {
     expect(totalMs).toBeCloseTo(3.25);
   });
 
-  it('counts a gap between passes in the total but not in a pass', () => {
+  it('counts a gap between passes in no pass and not in the total', () => {
     const { passes, totalMs } = timestampsToMs(ns(1, 2, 3, 4), ['a', 'b']);
     expect(passes.a).toBeCloseTo(1);
     expect(passes.b).toBeCloseTo(1);
-    expect(totalMs).toBeCloseTo(3);
+    expect(totalMs).toBeCloseTo(2);
   });
 
   it('gives the total of a single pass as its own time', () => {

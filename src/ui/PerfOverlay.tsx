@@ -5,9 +5,9 @@ import { useStore } from './hooks';
 
 const PASSES = ['sim', 'shadow', 'main', 'tonemap'] as const;
 const GPU_RULE =
-  'Each pass counts from when the previous pass ended, so overlap on tile-based GPUs is not ' +
-  'counted twice. Total is first pass start to last pass end. Idle gaps count only in the total, ' +
-  'so the passes can add up to less than the total.';
+  'Each pass counts from its start or from when the previous pass ended, whichever is later, ' +
+  'so overlap on tile-based GPUs is not counted twice. Total is the sum of the passes. ' +
+  'Idle gaps, for example a wait for vsync, do not count.';
 const TIMING_NOTE =
   'Browsers may coarsen GPU timestamps unless WebGPU developer features are enabled ' +
   '(chrome://flags/#enable-webgpu-developer-features).';

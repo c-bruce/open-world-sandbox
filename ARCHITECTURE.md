@@ -128,8 +128,8 @@ flowchart LR
 When a sim is loaded, the engine opens the `sim` compute pass in each frame, also when no steps
 are necessary. Thus the pass timing in the overlay has no gaps. [`GpuProfiler`](src/gpu/profiler.ts)
 gives each pass a timestamp pair. On a tile-based GPU, a pass can begin before the previous pass
-ends. Thus each pass counts from the end of the previous pass, in record order. The total is the
-time from the begin of the first pass to the end of the last pass.
+ends. Thus each pass counts from the later of its begin and the end of the previous pass, in
+record order. The total is the sum of the passes, so idle gaps between passes do not count.
 
 ### Timestep
 

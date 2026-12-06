@@ -11,7 +11,10 @@ export type PassTimings = Readonly<Record<string, number>>;
 export interface GpuTimings {
   /** Time for each pass label (ms), from the later of its begin and the end of the previous pass. */
   passes: PassTimings;
-  /** Time from the begin of the first pass to the end of the last pass (ms). Idle gaps count. */
+  /**
+   * Sum of the pass times (ms), that is, the time that the GPU works on the frame. Idle gaps
+   * between passes, for example a wait for the next canvas texture, do not count.
+   */
   totalMs: number;
 }
 
@@ -22,20 +25,21 @@ const nsToMs = (begin: bigint, end: bigint): number =>
  * Converts begin and end timestamp pairs (ns), in record order, to `GpuTimings`.
  *
  * On a tile-based GPU, a pass can begin before the previous pass ends, and then wait for it.
- * Thus each pass counts only from the end of the previous pass. This assumes that the passes
- * run in record order.
+ * Thus each pass counts from the later of its begin and the end of the previous pass. This
+ * assumes that the passes run in record order.
  */
 export function timestampsToMs(times: BigUint64Array, labels: readonly string[]): GpuTimings {
   const passes: Record<string, number> = {};
+  let totalMs = 0;
   let previousEnd = 0n;
   labels.forEach((label, i) => {
     const begin = times[2 * i] ?? 0n;
     const end = times[2 * i + 1] ?? 0n;
-    passes[label] = nsToMs(begin > previousEnd ? begin : previousEnd, end);
+    const ms = nsToMs(begin > previousEnd ? begin : previousEnd, end);
+    passes[label] = ms;
+    totalMs += ms;
     previousEnd = end;
   });
-  const count = labels.length;
-  const totalMs = count > 0 ? nsToMs(times.at(0) ?? 0n, times.at(2 * count - 1) ?? 0n) : 0;
   return { passes, totalMs };
 }
 
