@@ -7,21 +7,47 @@ const READBACK_SLOTS = 4;
 /** GPU time for each pass label (ms), for example `{ sim, shadow, main, tonemap }`. */
 export type PassTimings = Readonly<Record<string, number>>;
 
-/** Converts begin and end timestamp pairs (ns) to milliseconds for each label. */
-export function timestampsToMs(times: BigUint64Array, labels: readonly string[]): PassTimings {
-  const out: Record<string, number> = {};
+/** GPU timings of one frame. */
+export interface GpuTimings {
+  /** Time for each pass label (ms), from the later of its begin and the end of the previous pass. */
+  passes: PassTimings;
+  /**
+   * Sum of the pass times (ms), that is, the time that the GPU works on the frame. Idle gaps
+   * between passes, for example a wait for the next canvas texture, do not count.
+   */
+  totalMs: number;
+}
+
+const nsToMs = (begin: bigint, end: bigint): number =>
+  end > begin ? Number(end - begin) / 1e6 : 0;
+
+/**
+ * Converts begin and end timestamp pairs (ns), in record order, to `GpuTimings`.
+ *
+ * On a tile-based GPU, a pass can begin before the previous pass ends, and then wait for it.
+ * Thus each pass counts from the later of its begin and the end of the previous pass.
+ */
+export function timestampsToMs(times: BigUint64Array, labels: readonly string[]): GpuTimings {
+  const passes: Record<string, number> = {};
+  let totalMs = 0;
+  let previousEnd = 0n;
   labels.forEach((label, i) => {
     const begin = times[2 * i] ?? 0n;
     const end = times[2 * i + 1] ?? 0n;
-    out[label] = end > begin ? Number(end - begin) / 1e6 : 0;
+    const ms = nsToMs(begin > previousEnd ? begin : previousEnd, end);
+    passes[label] = ms;
+    totalMs += ms;
+    // A bad pair (end before begin) must not move the reference back and add time to the next pass.
+    if (end > previousEnd) previousEnd = end;
   });
-  return out;
+  return { passes, totalMs };
 }
 
 /**
  * GPU timing for each pass with timestamp queries. A ring of mappable buffers holds the
  * results, so a frame never waits for the readback of an earlier frame. Thus the timings are
- * one or two frames late.
+ * one or two frames late. The timings assume that the passes run in record order. Revisit this
+ * for async compute or more than one queue. `timestampsToMs` gives the rule for each pass.
  */
 export class GpuProfiler {
   private readonly querySet: GPUQuerySet | null = null;
@@ -31,7 +57,7 @@ export class GpuProfiler {
   private readonly slotLabels: string[][] = [];
   private frameLabels: string[] = [];
   private pendingSlot: number | null = null;
-  private latest: PassTimings | null = null;
+  private latest: GpuTimings | null = null;
   private readonly memory: MemoryTracker;
 
   constructor(memory: MemoryTracker, enabled: boolean) {
@@ -116,8 +142,8 @@ export class GpuProfiler {
       });
   }
 
-  /** Most recent timings for each pass (ms), or `null` if timestamps are not supported. */
-  results(): PassTimings | null {
+  /** Most recent timings of one frame, or `null` if timestamps are not supported. */
+  results(): GpuTimings | null {
     return this.latest;
   }
 

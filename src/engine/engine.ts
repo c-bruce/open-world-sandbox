@@ -265,7 +265,7 @@ export class Engine {
       const { canvas } = this.options;
       this.metricsStore.set(
         this.aggregator.snapshot({
-          gpuMs: profiler.results(),
+          gpu: profiler.results(),
           gpuMemoryBytes: this.options.api.memory.snapshot().totalBytes,
           canvas: { width: canvas.width, height: canvas.height, dpr: devicePixelRatio },
         }),

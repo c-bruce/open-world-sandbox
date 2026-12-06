@@ -4,13 +4,17 @@ import { formatBytes, formatCount } from './format';
 import { useStore } from './hooks';
 
 const PASSES = ['sim', 'shadow', 'main', 'tonemap'] as const;
+const GPU_RULE =
+  'Each pass counts from its start or from when the previous pass ended, whichever is later, ' +
+  'so overlap on tile-based GPUs is not counted twice. Total is the sum of the passes. ' +
+  'Idle gaps, for example a wait for vsync, do not count.';
 const TIMING_NOTE =
   'Browsers may coarsen GPU timestamps unless WebGPU developer features are enabled ' +
   '(chrome://flags/#enable-webgpu-developer-features).';
 
 export function PerfOverlay({ engine }: { engine: Engine }) {
   const m = useStore(engine.metrics);
-  const gpuTotal = m.gpuMs ? Object.values(m.gpuMs).reduce((sum, v) => sum + v, 0) : 0;
+  const { gpu } = m;
 
   return (
     <div className="perf" role="status" aria-label="Performance">
@@ -41,18 +45,27 @@ export function PerfOverlay({ engine }: { engine: Engine }) {
             <td>{m.substeps}</td>
           </tr>
         </tbody>
-        <tbody title={m.gpuMs ? TIMING_NOTE : `timestamp-query is not supported. ${TIMING_NOTE}`}>
-          {m.gpuMs ? (
+        <tbody
+          title={
+            gpu ? `${GPU_RULE} ${TIMING_NOTE}` : `timestamp-query is not supported. ${TIMING_NOTE}`
+          }
+        >
+          {gpu ? (
             <>
               {PASSES.map((pass) => (
                 <tr key={pass}>
                   <th>GPU {pass}</th>
-                  <td>{m.gpuMs?.[pass] === undefined ? '–' : `${m.gpuMs[pass].toFixed(2)} ms`}</td>
+                  <td>{pass in gpu.passes ? `${gpu.passes[pass].toFixed(2)} ms` : '–'}</td>
                 </tr>
               ))}
               <tr className="perf-total">
                 <th>GPU total</th>
-                <td>{gpuTotal.toFixed(2)} ms</td>
+                <td>{gpu.totalMs.toFixed(2)} ms</td>
+              </tr>
+              <tr>
+                <td colSpan={2} className="perf-caption">
+                  pass ends minus previous end
+                </td>
               </tr>
             </>
           ) : (

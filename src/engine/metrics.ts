@@ -1,4 +1,4 @@
-import type { PassTimings } from '../gpu';
+import type { GpuTimings } from '../gpu';
 
 export const METRICS_WINDOW_SECONDS = 2;
 export const FRAME_HISTORY_LENGTH = 240;
@@ -22,8 +22,8 @@ export interface MetricsSnapshot {
   /** Average FPS of the slowest 1% of frames in the window. */
   onePercentLowFps: number;
   cpuMsAvg: number;
-  /** Time for each pass label (ms), or null if timestamp queries are not available. */
-  gpuMs: PassTimings | null;
+  /** GPU timings of the latest frame with a readback, or null if timestamp queries are not available. */
+  gpu: GpuTimings | null;
   substeps: number;
   drawCalls: number;
   triangles: number;
@@ -37,7 +37,7 @@ export const emptyMetrics: MetricsSnapshot = {
   frameMsP99: 0,
   onePercentLowFps: 0,
   cpuMsAvg: 0,
-  gpuMs: null,
+  gpu: null,
   substeps: 0,
   drawCalls: 0,
   triangles: 0,
@@ -86,7 +86,7 @@ export class MetricsAggregator {
     if (drop > 0) this.samples = this.samples.slice(drop);
   }
 
-  snapshot(extra: Pick<MetricsSnapshot, 'gpuMs' | 'gpuMemoryBytes' | 'canvas'>): MetricsSnapshot {
+  snapshot(extra: Pick<MetricsSnapshot, 'gpu' | 'gpuMemoryBytes' | 'canvas'>): MetricsSnapshot {
     const { samples } = this;
     const last = samples.at(-1);
     if (!last) return { ...emptyMetrics, ...extra };
