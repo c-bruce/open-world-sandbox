@@ -74,7 +74,7 @@ export class MeshFeature implements RenderFeature {
     });
 
     const main = (label: string, entryPoint: string) =>
-      api.createRenderPipeline({
+      api.device.createRenderPipelineAsync({
         label,
         layout: mainLayout,
         vertex: { module, entryPoint, buffers: [vertexLayout] },
@@ -85,7 +85,7 @@ export class MeshFeature implements RenderFeature {
     // Reversed-Z: a negative bias moves the stored depth away from the sun. This prevents shadow
     // acne.
     const shadow = (label: string, entryPoint: string) =>
-      api.createRenderPipeline({
+      api.device.createRenderPipelineAsync({
         label,
         layout: shadowLayout,
         vertex: { module, entryPoint, buffers: [vertexLayout] },

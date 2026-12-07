@@ -45,7 +45,7 @@ export class TonemapFeature implements RenderFeature {
       'tonemap',
       wgsl.frame + wgsl.fullscreen + tonemapWgsl,
     );
-    const pipeline = await api.createRenderPipeline({
+    const pipeline = await api.device.createRenderPipelineAsync({
       label: 'tonemap',
       layout: api.device.createPipelineLayout({
         label: 'tonemap-layout',

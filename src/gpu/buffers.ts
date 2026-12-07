@@ -13,17 +13,8 @@ export function createBufferWithData(
     size: alignTo(data.byteLength, 4),
     usage: usage | GPUBufferUsage.COPY_DST,
   });
-  writeBuffer(memory.device, buffer, data);
+  memory.device.queue.writeBuffer(buffer, 0, data);
   return buffer;
-}
-
-export function writeBuffer(
-  device: GPUDevice,
-  buffer: GPUBuffer,
-  data: ArrayBufferView<ArrayBuffer>,
-  byteOffset = 0,
-): void {
-  device.queue.writeBuffer(buffer, byteOffset, data.buffer, data.byteOffset, data.byteLength);
 }
 
 /** CPU-side copy of a uniform buffer. Write through `f32` or `u32`, then call `upload()`. */
@@ -47,7 +38,7 @@ export class UniformBuffer {
   }
 
   upload(): void {
-    writeBuffer(this.memory.device, this.buffer, this.f32);
+    this.memory.device.queue.writeBuffer(this.buffer, 0, this.f32);
   }
 
   destroy(): void {

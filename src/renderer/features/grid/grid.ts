@@ -19,7 +19,7 @@ export class GridFeature implements RenderFeature {
       'grid',
       wgsl.frame + wgsl.lighting + wgsl.fullscreen + gridWgsl,
     );
-    const pipeline = await api.createRenderPipeline({
+    const pipeline = await api.device.createRenderPipelineAsync({
       label: 'grid',
       layout: api.device.createPipelineLayout({
         label: 'grid-layout',

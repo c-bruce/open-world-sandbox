@@ -17,7 +17,7 @@ export class SkyFeature implements RenderFeature {
       'sky',
       wgsl.frame + wgsl.atmosphere + wgsl.fullscreen + skyWgsl,
     );
-    const pipeline = await api.createRenderPipeline({
+    const pipeline = await api.device.createRenderPipelineAsync({
       label: 'sky',
       layout: api.device.createPipelineLayout({
         label: 'sky-layout',

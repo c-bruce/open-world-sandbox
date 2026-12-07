@@ -1,10 +1,14 @@
-import { createBufferWithData, UniformBuffer, writeBuffer } from './buffers';
+import { createBufferWithData, UniformBuffer } from './buffers';
 import { MemoryTracker } from './memory';
 import { createShaderModule } from './shaders';
 
 type Labelled<T> = T & { label: string };
 
-/** Resource helpers with memory tracking. Each resource must have a label. */
+/**
+ * The single handle to the GPU: the device, tracked buffer and texture creation and destruction,
+ * and checked shader compilation. Each tracked resource must have a label. Use the device directly
+ * for all other objects.
+ */
 export interface GpuApi {
   readonly device: GPUDevice;
   readonly memory: MemoryTracker;
@@ -14,13 +18,10 @@ export interface GpuApi {
     data: ArrayBufferView<ArrayBuffer>,
     usage: GPUBufferUsageFlags,
   ): GPUBuffer;
-  writeBuffer(buffer: GPUBuffer, data: ArrayBufferView<ArrayBuffer>, byteOffset?: number): void;
   createUniformBuffer(label: string, byteSize: number): UniformBuffer;
   createTexture(desc: Labelled<GPUTextureDescriptor>): GPUTexture;
   destroy(resource: GPUBuffer | GPUTexture): void;
   createShaderModule(label: string, code: string): Promise<GPUShaderModule>;
-  createComputePipeline(desc: Labelled<GPUComputePipelineDescriptor>): Promise<GPUComputePipeline>;
-  createRenderPipeline(desc: Labelled<GPURenderPipelineDescriptor>): Promise<GPURenderPipeline>;
 }
 
 export function createGpuApi(device: GPUDevice): GpuApi {
@@ -30,16 +31,11 @@ export function createGpuApi(device: GPUDevice): GpuApi {
     memory,
     createBuffer: (desc) => memory.createBuffer(desc),
     createBufferWithData: (label, data, usage) => createBufferWithData(memory, label, data, usage),
-    writeBuffer: (buffer, data, byteOffset) => {
-      writeBuffer(device, buffer, data, byteOffset);
-    },
     createUniformBuffer: (label, byteSize) => new UniformBuffer(memory, label, byteSize),
     createTexture: (desc) => memory.createTexture(desc),
     destroy: (resource) => {
       memory.destroy(resource);
     },
     createShaderModule: (label, code) => createShaderModule(device, label, code),
-    createComputePipeline: (desc) => device.createComputePipelineAsync(desc),
-    createRenderPipeline: (desc) => device.createRenderPipelineAsync(desc),
   };
 }

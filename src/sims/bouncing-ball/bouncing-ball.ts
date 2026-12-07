@@ -58,7 +58,7 @@ class BouncingBallSim implements Simulation<BouncingBallParams> {
     });
     const [stepPipeline, projectPipeline] = await Promise.all(
       ['step', 'project'].map((entryPoint) =>
-        gpu.createComputePipeline({
+        gpu.device.createComputePipelineAsync({
           label: `bouncing-ball-${entryPoint}`,
           layout: pipelineLayout,
           compute: { module, entryPoint },
@@ -142,8 +142,8 @@ class BouncingBallSim implements Simulation<BouncingBallParams> {
       posRadius.set([0, Math.max(params.dropHeight, params.radius), 0, params.radius], i * 4);
       velocity.set([params.initialVelocityX, 0, 0, 0], i * 4);
     }
-    res.ctx.gpu.writeBuffer(res.posRadius, posRadius);
-    res.ctx.gpu.writeBuffer(res.velocity, velocity);
+    res.ctx.gpu.device.queue.writeBuffer(res.posRadius, 0, posRadius);
+    res.ctx.gpu.device.queue.writeBuffer(res.velocity, 0, velocity);
   }
 
   step(dt: number, pass: GPUComputePassEncoder): void {
