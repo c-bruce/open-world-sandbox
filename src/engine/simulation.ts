@@ -4,8 +4,7 @@ import type { SceneParams, SimId, SimParamsFor } from '../schema';
 
 /** What the engine gives a sim in `init`. The sim keeps it. */
 export interface SimContext {
-  device: GPUDevice;
-  /** Buffer, pipeline and shader helpers with memory tracking. */
+  /** The only route to the device (`gpu.device`), with tracked resources and shader compilation. */
   gpu: GpuApi;
   /** Shared procedural meshes. */
   meshes: MeshLibrary;

@@ -44,7 +44,7 @@ class BouncingBallSim implements Simulation<BouncingBallParams> {
   async init(ctx: SimContext, params: BouncingBallParams): Promise<void> {
     const { gpu } = ctx;
     const module = await gpu.createShaderModule('bouncing-ball', bouncingBallWgsl);
-    const layout = ctx.device.createBindGroupLayout({
+    const layout = gpu.device.createBindGroupLayout({
       label: 'bouncing-ball-bind-group-layout',
       entries: [0, 1, 2].map((binding) => ({
         binding,
@@ -52,7 +52,7 @@ class BouncingBallSim implements Simulation<BouncingBallParams> {
         buffer: { type: binding === 2 ? ('uniform' as const) : ('storage' as const) },
       })),
     });
-    const pipelineLayout = ctx.device.createPipelineLayout({
+    const pipelineLayout = gpu.device.createPipelineLayout({
       label: 'bouncing-ball-layout',
       bindGroupLayouts: [layout],
     });
@@ -77,7 +77,7 @@ class BouncingBallSim implements Simulation<BouncingBallParams> {
       usage,
     });
     const uniforms = gpu.createUniformBuffer('bouncing-ball-params', 32);
-    const bindGroup = ctx.device.createBindGroup({
+    const bindGroup = gpu.device.createBindGroup({
       label: 'bouncing-ball-bind-group',
       layout,
       entries: [
@@ -126,11 +126,11 @@ class BouncingBallSim implements Simulation<BouncingBallParams> {
       };
     }
     // Apply the radius and ground contact now, so edits also show while paused.
-    const encoder = res.ctx.device.createCommandEncoder({ label: 'bouncing-ball-project' });
+    const encoder = res.ctx.gpu.device.createCommandEncoder({ label: 'bouncing-ball-project' });
     const pass = encoder.beginComputePass({ label: 'bouncing-ball-project' });
     this.dispatch(pass, res.projectPipeline, res);
     pass.end();
-    res.ctx.device.queue.submit([encoder.finish()]);
+    res.ctx.gpu.device.queue.submit([encoder.finish()]);
   }
 
   reset(): void {

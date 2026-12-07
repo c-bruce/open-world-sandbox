@@ -75,7 +75,7 @@ export class Engine {
 
   constructor(options: EngineOptions) {
     this.options = options;
-    this.ctx = { device: options.gpu.device, gpu: options.api, meshes: options.renderer.meshes };
+    this.ctx = { gpu: options.api, meshes: options.renderer.meshes };
     const app = options.initial?.app ?? defaultAppParams();
     this.paramsStore = createStore<ParamsState>({
       app,
