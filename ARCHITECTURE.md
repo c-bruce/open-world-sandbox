@@ -185,8 +185,8 @@ flowchart LR
 ### The contract
 
 [`Simulation<P>`](src/engine/simulation.ts) is the interface that each sim implements. The sim
-gets a [`SimContext`](src/engine/simulation.ts) with the device, the tracked
-[`GpuApi`](src/gpu/api.ts) and the shared meshes.
+gets a [`SimContext`](src/engine/simulation.ts) with the tracked [`GpuApi`](src/gpu/api.ts) and
+the shared meshes. `GpuApi` holds the device, so `ctx.gpu.device` is the only route to it.
 
 | Method              | When the engine calls it                                                         |
 | ------------------- | -------------------------------------------------------------------------------- |
