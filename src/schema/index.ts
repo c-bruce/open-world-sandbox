@@ -1,12 +1,15 @@
 import { z } from 'zod';
 import { appParamsSchema } from './app';
+import { cameraSchema } from './camera';
 import { sceneParamsSchema } from './scene';
 import { simIdList, simSchemas, type SimId, type SimParamsFor } from './sims';
 
 export type { SimId, SimParamsFor };
-export { CAMERA_LIMITS } from './scene';
+export { CAMERA_LIMITS } from './camera';
 /** Shared environment: sun, sky, exposure, grid and camera. */
 export type SceneParams = z.output<typeof sceneParamsSchema>;
+/** Orbit camera: the view state, apart from the params. */
+export type Camera = z.output<typeof cameraSchema>;
 /** App settings: current sim, transport and overlay. */
 export type AppParams = z.output<typeof appParamsSchema>;
 
@@ -78,6 +81,14 @@ export function defaultSceneParams(): SceneParams {
 
 export function sceneParamsJsonSchema(): JsonSchema {
   return jsonSchemaOf(sceneParamsSchema);
+}
+
+export function parseCamera(input: unknown): ParseResult<Camera> {
+  return parseWith(cameraSchema, input);
+}
+
+export function defaultCamera(): Camera {
+  return defaultsOf(cameraSchema);
 }
 
 export function parseAppParams(input: unknown): ParseResult<AppParams> {

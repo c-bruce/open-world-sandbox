@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   appParamsJsonSchema,
+  CAMERA_LIMITS,
   defaultAppParams,
+  defaultCamera,
   defaultSceneParams,
   defaultSimParams,
   parseAppParams,
+  parseCamera,
   parseSceneParams,
   parseSimParams,
   sceneParamsJsonSchema,
@@ -30,6 +33,12 @@ describe('defaults', () => {
     expect(result.ok && result.value.sun).toEqual({ ...defaultSceneParams().sun, azimuth: 90 });
   });
 
+  it('camera defaults fill the target', () => {
+    const camera = defaultCamera();
+    expect(camera.target).toEqual({ x: 0, y: 0.5, z: 0 });
+    expect(parseCamera({ distance: 14 })).toEqual({ ok: true, value: { ...camera, distance: 14 } });
+  });
+
   it('app defaults point at a registered sim', () => {
     const app = defaultAppParams();
     expect(simIds()).toContain(app.sim);
@@ -46,6 +55,16 @@ describe('validation', () => {
   it('rejects out-of-range scene params', () => {
     expect(parseSceneParams({ sun: { elevation: 120 } }).ok).toBe(false);
     expect(parseSceneParams({ grid: { majorInterval: 2.5 } }).ok).toBe(false);
+  });
+
+  it('rejects a camera outside CAMERA_LIMITS', () => {
+    const [minDistance, maxDistance] = CAMERA_LIMITS.distance;
+    const [minPitch, maxPitch] = CAMERA_LIMITS.pitch;
+    expect(parseCamera({ distance: minDistance - 0.5 }).ok).toBe(false);
+    expect(parseCamera({ distance: maxDistance + 1 }).ok).toBe(false);
+    expect(parseCamera({ pitch: minPitch - 1 }).ok).toBe(false);
+    expect(parseCamera({ pitch: maxPitch + 1 }).ok).toBe(false);
+    expect(parseCamera({ distance: minDistance, pitch: maxPitch }).ok).toBe(true);
   });
 
   it('rejects unknown sim ids and bad app values', () => {
