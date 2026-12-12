@@ -1,12 +1,12 @@
 # schema/
 
-Zod schemas for all values that a person can change (app, scene, one schema for each sim), their
+Zod schemas for all values that a person can change (app, scene, one schema for each sim) and for the camera, their
 defaults, parsing and JSON Schema export. The repository rules are in the
 [root CLAUDE.md](../../CLAUDE.md).
 
 ## Rules
 
-- Other layers import only `schema/index.ts`, not `app.ts`, `scene.ts` or `sims/` (enforced by
+- Other layers import only `schema/index.ts`, not `app.ts`, `camera.ts`, `scene.ts` or `sims/` (enforced by
   depcruise). Export types and functions without zod from `index.ts`. Do not export zod.
 - Give each field a `.default()`, a range if it is a number, and `.meta({ label, step })`. The UI
   creates its controls from these values.

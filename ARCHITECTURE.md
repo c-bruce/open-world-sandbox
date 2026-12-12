@@ -159,19 +159,24 @@ All the state that a person can change is one immutable object, `ParamsState = {
 in `engine.params`. A writer replaces the object. The engine and React find changes by
 reference, which is fast and needs no deep comparison.
 
+The camera is view state, not a param. It is in a different store, `engine.camera`. Orbit controls
+replace it on each pointer move. Thus a drag does not notify the subscribers of `engine.params`.
+
 ```mermaid
 flowchart LR
   Form["SidePanel / SchemaForm edit"] --> Parse["parse*Params<br/>(invalid → ignored)"]
   Parse --> Store[("engine.params")]
-  Orbit["orbit controls<br/>(clamped camera)"] --> Store
+  Orbit["orbit controls<br/>(clamped camera)"] --> Camera[("engine.camera")]
   Hash["URL hashchange"] --> Store
   Store --> React["React re-render<br/>useSyncExternalStore"]
   Store --> URL["URL update<br/>(debounced 250 ms)"]
   Store --> Frame["next frame:<br/>sim.setParams · timestep · renderer"]
+  Camera --> Frame
 ```
 
 - The callers validate the values, and the engine methods trust them. Thus the validation occurs
   in one location, at the boundary.
+- Only the frame reads `engine.camera`. Thus a drag causes no React work and no URL update.
 - `engine.status` holds `{ id, loading, error }` for the current sim load.
 - `engine.metrics` publishes at a low fixed rate. Thus the overlay renders again approximately four
   times each second, not in each frame.
@@ -196,6 +201,7 @@ gets a [`SimContext`](src/engine/simulation.ts) with the device, the tracked
 | `step(dt, pass)`    | One time for each substep, in the open `sim` compute pass of the engine          |
 | `renderables()`     | In each frame, after the steps                                                   |
 | `sceneOverrides()`  | Optional. One time after `init`. The engine merges the result over the defaults. |
+| `cameraOverrides()` | Optional. One time after `init`. The engine merges the result over the defaults. |
 | `dispose()`         | When the sim unloads                                                             |
 
 The engine owns the command encoder and the submit. Thus all the work of one frame, sim and
@@ -206,7 +212,7 @@ render, goes to the GPU in one submit.
 ```mermaid
 stateDiagram-v2
   [*] --> Loading: loadSim (dispose old, token++)
-  Loading --> Running: init resolved, apply sceneOverrides
+  Loading --> Running: init resolved, apply sceneOverrides and cameraOverrides
   Loading --> Error: init threw (dispose, status.error)
   Loading --> Discarded: a newer load started (dispose)
   Running --> Running: setParams (next frame), reset()
@@ -215,8 +221,9 @@ stateDiagram-v2
 ```
 
 A load token makes loads that overlap safe: only the most recent load can become the running sim.
-A sim load also resets the scene to its defaults plus the overrides of that sim. Thus changes to
-the sun and the sky do not stay after a change of sim.
+A sim load also resets the scene and the camera to their defaults plus the overrides of that sim.
+Thus changes to the sun, the sky and the view do not stay after a change of sim. `reset()` does
+not change the camera.
 
 ### Renderables
 
