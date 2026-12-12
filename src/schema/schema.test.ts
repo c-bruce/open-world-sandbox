@@ -24,7 +24,7 @@ describe('defaults', () => {
   it('scene defaults fill nested groups', () => {
     const scene = defaultSceneParams();
     expect(scene.sun.elevation).toBe(10);
-    expect(scene.camera.target).toEqual({ x: 0, y: 0.5, z: 0 });
+    expect(scene.grid.cellSize).toBe(1);
     expect(parseSceneParams(scene)).toEqual({ ok: true, value: scene });
   });
 

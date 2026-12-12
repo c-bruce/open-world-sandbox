@@ -5,7 +5,7 @@ const NEAR = 0.05;
 const deg = Math.PI / 180;
 
 /**
- * Orbit camera with the same shape as `SceneParams['camera']`, which gives the axis conventions.
+ * Orbit camera with the same shape as the schema `Camera`, which gives the axis conventions.
  */
 export interface OrbitCamera {
   target: { x: number; y: number; z: number };

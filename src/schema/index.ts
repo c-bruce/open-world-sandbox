@@ -6,7 +6,7 @@ import { simIdList, simSchemas, type SimId, type SimParamsFor } from './sims';
 
 export type { SimId, SimParamsFor };
 export { CAMERA_LIMITS } from './camera';
-/** Shared environment: sun, sky, exposure, grid and camera. */
+/** Shared environment: sun, sky, exposure and grid. */
 export type SceneParams = z.output<typeof sceneParamsSchema>;
 /** Orbit camera: the view state, apart from the params. */
 export type Camera = z.output<typeof cameraSchema>;

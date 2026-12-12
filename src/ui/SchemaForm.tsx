@@ -8,12 +8,11 @@ interface SchemaFormProps {
   value: Values;
   onChange: (next: Values) => void;
   /** Top-level keys to leave out. */
-  exclude?: readonly string[];
 }
 
 /** Renders a control for each property of a JSON Schema object, and recurses into groups. */
-export function SchemaForm({ schema, value, onChange, exclude = [] }: SchemaFormProps) {
-  const entries = Object.entries(schema.properties ?? {}).filter(([key]) => !exclude.includes(key));
+export function SchemaForm({ schema, value, onChange }: SchemaFormProps) {
+  const entries = Object.entries(schema.properties ?? {});
   return (
     <>
       {entries.map(([key, prop]) => (

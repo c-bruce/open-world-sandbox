@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { cameraSchema } from './camera';
 
 const sun = z.object({
   /** Clockwise from −z towards +x (°). */
@@ -34,5 +33,4 @@ export const sceneParamsSchema = z.object({
   sky: sky.prefault({}).meta({ label: 'Sky' }),
   exposure: z.number().min(-6).max(6).default(0).meta({ label: 'Exposure (EV)', step: 0.1 }),
   grid: grid.prefault({}).meta({ label: 'Grid' }),
-  camera: cameraSchema.prefault({}).meta({ label: 'Camera' }),
 });

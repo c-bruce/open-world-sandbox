@@ -1,6 +1,4 @@
-import type { SceneParams } from '../schema';
-
-type Camera = SceneParams['camera'];
+import type { Camera } from '../schema';
 type Range = readonly [number, number];
 
 /** Limits for camera distance (m) and pitch (°), as [min, max]. */

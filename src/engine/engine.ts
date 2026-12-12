@@ -3,10 +3,11 @@ import type { Renderer } from '../renderer';
 import {
   CAMERA_LIMITS,
   defaultAppParams,
+  defaultCamera,
   defaultSceneParams,
   defaultSimParams,
-  parseSceneParams,
   type AppParams,
+  type Camera,
   type SceneParams,
   type SimId,
   type SimParamsFor,
@@ -16,6 +17,7 @@ import { attachOrbitControls } from './orbit';
 import type { SimContext, SimRegistry, Simulation } from './simulation';
 import { createStore, type Store, type WritableStore } from './store';
 import { FixedTimestep } from './timestep';
+import { initialView } from './view';
 
 const METRICS_PUBLISH_MS = 250;
 
@@ -52,12 +54,15 @@ export interface EngineOptions {
 /** Frame loop, timestep, sim lifecycle and the stores the UI reads. */
 export class Engine {
   readonly params: Store<ParamsState>;
+  /** View state, apart from the params. Orbit controls replace it on each pointer move. */
+  readonly camera: Store<Camera>;
   /** Aggregated over `METRICS_WINDOW_SECONDS` and published every `METRICS_PUBLISH_MS`. */
   readonly metrics: Store<MetricsSnapshot>;
   readonly status: Store<SimStatus>;
   readonly frameHistory = new FrameHistory();
 
   private readonly paramsStore: WritableStore<ParamsState>;
+  private readonly cameraStore: WritableStore<Camera>;
   private readonly metricsStore: WritableStore<MetricsSnapshot>;
   private readonly statusStore: WritableStore<SimStatus>;
   private readonly options: EngineOptions;
@@ -82,20 +87,17 @@ export class Engine {
       scene: defaultSceneParams(),
       sim: options.initial?.sim ?? defaultSimParams(app.sim),
     });
+    this.cameraStore = createStore(defaultCamera());
     this.metricsStore = createStore(emptyMetrics);
     this.statusStore = createStore<SimStatus>({ id: app.sim, loading: true, error: null });
     this.params = this.paramsStore;
+    this.camera = this.cameraStore;
     this.metrics = this.metricsStore;
     this.status = this.statusStore;
 
     this.detachControls = attachOrbitControls(
       options.canvas,
-      {
-        get: () => this.paramsStore.getSnapshot().scene.camera,
-        set: (camera) => {
-          this.paramsStore.update((s) => ({ ...s, scene: { ...s.scene, camera } }));
-        },
-      },
+      { get: this.cameraStore.getSnapshot, set: this.cameraStore.set },
       CAMERA_LIMITS,
     );
 
@@ -206,11 +208,9 @@ export class Engine {
     this.appliedSimParams = params;
     this.simTime = 0;
     this.timestep.reset();
-    const scene = parseSceneParams(sim.sceneOverrides?.() ?? {});
-    this.paramsStore.update((s) => ({
-      ...s,
-      scene: scene.ok ? scene.value : defaultSceneParams(),
-    }));
+    const { scene, camera } = initialView(sim);
+    this.paramsStore.update((s) => ({ ...s, scene }));
+    this.cameraStore.set(camera);
     this.statusStore.set({ id, loading: false, error: null });
   }
 
@@ -243,7 +243,12 @@ export class Engine {
       this.simTime += plan.simSeconds;
     }
 
-    renderer.encode(encoder, { scene, renderables: sim?.renderables() ?? [], time: this.simTime });
+    renderer.encode(encoder, {
+      scene,
+      camera: this.cameraStore.getSnapshot(),
+      renderables: sim?.renderables() ?? [],
+      time: this.simTime,
+    });
     profiler.endFrame(encoder);
     device.queue.submit([encoder.finish()]);
     profiler.afterSubmit();
