@@ -37,7 +37,7 @@ export interface Simulation<P> {
   step(dt: number, pass: GPUComputePassEncoder): void;
   /** Return stable objects. The renderer caches GPU resources for each renderable. */
   renderables(): readonly Renderable[];
-  /** Applied over the scene defaults each time this sim loads, for example to aim the camera. */
+  /** Applied over the scene defaults each time this sim loads, for example to set the sun. */
   sceneOverrides?(): SceneOverrides;
   /** Applied over the default camera each time this sim loads, to frame the sim. */
   cameraOverrides?(): CameraOverrides;

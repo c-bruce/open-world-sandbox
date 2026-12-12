@@ -7,7 +7,6 @@ interface SchemaFormProps {
   schema: JsonSchema;
   value: Values;
   onChange: (next: Values) => void;
-  /** Top-level keys to leave out. */
 }
 
 /** Renders a control for each property of a JSON Schema object, and recurses into groups. */
