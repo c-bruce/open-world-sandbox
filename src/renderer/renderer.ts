@@ -1,6 +1,6 @@
 import type { CanvasSize, GpuApi, GpuContext, GpuProfiler, UniformBuffer } from '../gpu';
-import type { SceneParams } from '../schema';
-import { orbitEye, projectionMatrix, sunDirection, viewMatrix, type OrbitCamera } from './camera';
+import type { Camera, SceneParams } from '../schema';
+import { orbitEye, projectionMatrix, sunDirection, viewMatrix } from './camera';
 import {
   type FeatureContext,
   type FrameTargets,
@@ -20,7 +20,7 @@ import type { MeshLibrary, Renderable, RenderStats } from './types';
 /** All the inputs for one rendered frame. */
 export interface RenderInput {
   scene: SceneParams;
-  camera: OrbitCamera;
+  camera: Camera;
   renderables: readonly Renderable[];
   /** Sim time (s). */
   time: number;

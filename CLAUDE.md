@@ -74,6 +74,7 @@ No tool checks these rules. The reasons are in [ARCHITECTURE.md § Rules](ARCHIT
 - Reversed-Z with an infinite far plane: depth clears to 0 and the depth test is `greater`.
 - Linear HDR everywhere. Only the tone-map pass applies exposure, tone mapping and sRGB.
 - Keep WGSL next to the TypeScript that uses it. Import it with `?raw`.
+- Derive a type from the type that owns it, with an import or `Pick`. Do not copy its fields.
 - Tests cover CPU-side logic (bounds, maths, parsing, routing). Vitest has no WebGPU.
 
 ## Writing style
