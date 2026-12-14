@@ -89,7 +89,6 @@ export function SidePanel({ engine }: { engine: Engine }) {
           <SchemaForm
             schema={sceneSchema}
             value={scene}
-            exclude={['camera']}
             onChange={(next) => {
               const result = parseSceneParams(next);
               if (result.ok) engine.setScene(result.value);

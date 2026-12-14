@@ -16,6 +16,8 @@ performance overlay and the fatal screen. The repository rules are in the
 
 ## Pitfalls
 
+- `engine.camera` changes on each pointer move. Do not subscribe to it in a component that is
+  always on screen.
 - Metrics publish four times each second. Do not subscribe to them for per-frame data.
 
 ## See also

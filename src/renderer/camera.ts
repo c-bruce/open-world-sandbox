@@ -1,25 +1,12 @@
 import { mat4, type Mat4 } from 'wgpu-matrix';
+import type { Camera } from '../schema';
 import type { Vec3 } from './types';
 
 const NEAR = 0.05;
 const deg = Math.PI / 180;
 
-/**
- * Orbit camera with the same shape as `SceneParams['camera']`, which gives the axis conventions.
- */
-export interface OrbitCamera {
-  target: { x: number; y: number; z: number };
-  /** Distance from the target (m). */
-  distance: number;
-  yaw: number;
-  /** Angle above the target (°). */
-  pitch: number;
-  /** Vertical field of view (°). */
-  fov: number;
-}
-
 /** Eye position for an orbit camera. */
-export function orbitEye({ target, distance, yaw, pitch }: OrbitCamera): Vec3 {
+export function orbitEye({ target, distance, yaw, pitch }: Camera): Vec3 {
   const cp = Math.cos(pitch * deg);
   return [
     target.x + distance * cp * Math.sin(yaw * deg),
@@ -28,7 +15,7 @@ export function orbitEye({ target, distance, yaw, pitch }: OrbitCamera): Vec3 {
   ];
 }
 
-export function viewMatrix(camera: OrbitCamera): Mat4 {
+export function viewMatrix(camera: Camera): Mat4 {
   const { x, y, z } = camera.target;
   return mat4.lookAt(orbitEye(camera), [x, y, z], [0, 1, 0]);
 }

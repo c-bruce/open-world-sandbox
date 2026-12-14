@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { defaultCamera, defaultSceneParams } from '../schema';
 import { FrameHistory, MetricsAggregator, percentile, slowestMean } from './metrics';
 import { orbit, pan, zoom, type OrbitRanges } from './orbit';
 import { createStore } from './store';
 import { FixedTimestep, MAX_FRAME_SECONDS, MAX_STEPS_PER_FRAME } from './timestep';
+import { initialView } from './view';
 
 const settings = { fixedTimestep: 1 / 60, substeps: 4, timeScale: 1, paused: false };
 
@@ -134,5 +136,35 @@ describe('store', () => {
     unsubscribe();
     store.set({ n: 3 });
     expect(calls).toBe(1);
+  });
+});
+
+describe('initialView', () => {
+  it('uses the defaults for a sim without overrides', () => {
+    expect(initialView({})).toEqual({ scene: defaultSceneParams(), camera: defaultCamera() });
+  });
+
+  it('applies cameraOverrides over defaultCamera', () => {
+    const { camera } = initialView({
+      cameraOverrides: () => ({ target: { x: 2 }, distance: 14 }),
+    });
+    expect(camera).toEqual({
+      ...defaultCamera(),
+      target: { ...defaultCamera().target, x: 2 },
+      distance: 14,
+    });
+  });
+
+  it('applies sceneOverrides over the scene defaults', () => {
+    const { scene } = initialView({ sceneOverrides: () => ({ sun: { azimuth: 90 } }) });
+    expect(scene.sun).toEqual({ ...defaultSceneParams().sun, azimuth: 90 });
+  });
+
+  it('falls back to the defaults for invalid overrides', () => {
+    const view = initialView({
+      sceneOverrides: () => ({ sun: { elevation: 120 } }),
+      cameraOverrides: () => ({ distance: 0 }),
+    });
+    expect(view).toEqual({ scene: defaultSceneParams(), camera: defaultCamera() });
   });
 });

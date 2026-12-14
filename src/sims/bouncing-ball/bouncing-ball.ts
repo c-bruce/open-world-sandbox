@@ -160,8 +160,8 @@ class BouncingBallSim implements Simulation<BouncingBallParams> {
     return this.res ? [this.res.renderable] : [];
   }
 
-  sceneOverrides() {
-    return { camera: { target: { x: 2, y: 1.5, z: 0 }, distance: 14 } };
+  cameraOverrides() {
+    return { target: { x: 2, y: 1.5, z: 0 }, distance: 14 };
   }
 
   dispose(): void {

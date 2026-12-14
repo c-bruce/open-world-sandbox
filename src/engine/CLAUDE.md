@@ -10,6 +10,8 @@ are in the [root CLAUDE.md](../../CLAUDE.md).
   and gives it to `sim.step`. The renderer records all render passes.
 - Engine methods do not validate their input. The callers validate it first.
 - A store notifies its subscribers only when it gets a new reference (`Object.is`).
+- Keep the camera in `engine.camera`, not in `engine.params`. Orbit input must not notify params
+  subscribers.
 - Only the most recent sim load can become the running sim (load token). Dispose all other loads.
 - Do not import React. The stores have the `useSyncExternalStore` shape without React.
 - Do not publish metrics in each frame.

@@ -1,6 +1,6 @@
 import type { GpuApi } from '../gpu';
 import type { MeshLibrary, Renderable } from '../renderer';
-import type { SceneParams, SimId, SimParamsFor } from '../schema';
+import type { Camera, SceneParams, SimId, SimParamsFor } from '../schema';
 
 /** What the engine gives a sim in `init`. The sim keeps it. */
 export interface SimContext {
@@ -13,6 +13,11 @@ export interface SimContext {
 
 /** Scene settings that a sim can override. The engine merges each group over the scene defaults. */
 export type SceneOverrides = { [K in keyof SceneParams]?: Partial<SceneParams[K]> };
+
+/** Camera values that a sim can override. The engine merges them over `defaultCamera()`. */
+export type CameraOverrides = Partial<Omit<Camera, 'target'>> & {
+  target?: Partial<Camera['target']>;
+};
 
 /** The contract that each sim implements. See ARCHITECTURE.md § Sims. */
 export interface Simulation<P> {
@@ -32,8 +37,10 @@ export interface Simulation<P> {
   step(dt: number, pass: GPUComputePassEncoder): void;
   /** Return stable objects. The renderer caches GPU resources for each renderable. */
   renderables(): readonly Renderable[];
-  /** Applied over the scene defaults each time this sim loads, for example to aim the camera. */
+  /** Applied over the scene defaults each time this sim loads, for example to set the sun. */
   sceneOverrides?(): SceneOverrides;
+  /** Applied over the default camera each time this sim loads, to frame the sim. */
+  cameraOverrides?(): CameraOverrides;
   /** Destroy every resource created in `init`, through `ctx.gpu.destroy`. */
   dispose(): void;
 }

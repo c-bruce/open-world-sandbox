@@ -1,6 +1,6 @@
 import type { CanvasSize, GpuApi, GpuContext, GpuProfiler, UniformBuffer } from '../gpu';
-import type { SceneParams } from '../schema';
-import { projectionMatrix, sunDirection, viewMatrix, orbitEye } from './camera';
+import type { Camera, SceneParams } from '../schema';
+import { orbitEye, projectionMatrix, sunDirection, viewMatrix } from './camera';
 import {
   type FeatureContext,
   type FrameTargets,
@@ -20,6 +20,7 @@ import type { MeshLibrary, Renderable, RenderStats } from './types';
 /** All the inputs for one rendered frame. */
 export interface RenderInput {
   scene: SceneParams;
+  camera: Camera;
   renderables: readonly Renderable[];
   /** Sim time (s). */
   time: number;
@@ -140,15 +141,15 @@ export class Renderer {
   }
 
   /** Records the shadow, main and tone-map passes into `encoder`. */
-  encode(encoder: GPUCommandEncoder, { scene, renderables, time }: RenderInput): void {
+  encode(encoder: GPUCommandEncoder, { scene, camera, renderables, time }: RenderInput): void {
     const { width, height } = this.targets.size;
     const sunDir = sunDirection(scene.sun.azimuth, scene.sun.elevation);
     const casterBounds = this.mesh.prepare(renderables);
     writeFrameUniforms(this.frameUniforms.f32, {
-      view: viewMatrix(scene.camera),
-      proj: projectionMatrix(scene.camera.fov, width / height),
+      view: viewMatrix(camera),
+      proj: projectionMatrix(camera.fov, width / height),
       lightViewProj: this.shadow.lightViewProj(sunDir, casterBounds),
-      cameraPos: orbitEye(scene.camera),
+      cameraPos: orbitEye(camera),
       sunDir,
       time,
       scene,
